@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Install the private search and crawl stack as rootless Podman user services.
+# Both units wait for a usable host network before starting their containers.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -7,7 +8,12 @@ config_dir="$HOME/.config/local-ai/web-stack"
 unit_dir="$HOME/.config/systemd/user"
 
 command -v podman >/dev/null || { echo "podman is required" >&2; exit 1; }
+for tool in /usr/bin/ip /usr/bin/getent /usr/bin/timeout; do
+  [ -x "$tool" ] || { echo "$tool is required for the network readiness gate" >&2; exit 1; }
+done
 mkdir -p "$config_dir" "$unit_dir"
+
+install -m 755 "$here/wait-for-network" "$config_dir/wait-for-network"
 
 if [ ! -f "$config_dir/searxng-settings.yml" ]; then
   secret="$(openssl rand -hex 32)"

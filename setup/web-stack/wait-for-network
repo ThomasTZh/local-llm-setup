@@ -1,0 +1,82 @@
+#!/bin/sh
+# Readiness gate in front of `podman run` for the rootless web-stack units.
+#
+# Rootless pasta and Crawl4AI's permanent browser read the host routing and DNS
+# state when they start and do not refresh it. A container started before DHCP
+# installed a default route keeps a broken egress path until it is recreated,
+# which is why the user services need an explicit barrier: user-scope
+# network-online.target does not wait for connectivity.
+#
+# Usage: wait-for-network [TIMEOUT_SECONDS [PROBE_COMMAND...]]
+#
+# The units call this with no arguments. The optional probe command exists so
+# the tests can exercise the timeout path without touching the real network.
+#
+# Exit status: 0 when the host network is ready, 1 after TIMEOUT_SECONDS
+# without it (systemd then retries the unit), 2 on a usage error.
+
+set -u
+
+DEFAULT_TIMEOUT=120
+READINESS_NAME=example.com
+
+limit="${1:-$DEFAULT_TIMEOUT}"
+if [ "$#" -gt 0 ]; then
+	shift
+fi
+case "$limit" in
+	''|*[!0-9]*)
+		echo "wait-for-network: TIMEOUT_SECONDS must be a positive integer, got: $limit" >&2
+		exit 2
+		;;
+esac
+if [ "$limit" -le 0 ]; then
+	echo "wait-for-network: TIMEOUT_SECONDS must be a positive integer, got: $limit" >&2
+	exit 2
+fi
+
+route_ready() {
+	[ -n "$(/usr/bin/ip route show default 2>/dev/null)" ]
+}
+
+dns_ready() {
+	/usr/bin/timeout 3 /usr/bin/getent ahosts "$READINESS_NAME" >/dev/null 2>&1
+}
+
+custom_probe=0
+if [ "$#" -gt 0 ]; then
+	custom_probe=1
+fi
+
+route=0
+dns=0
+waited=0
+warned=0
+while [ "$waited" -lt "$limit" ]; do
+	if [ "$custom_probe" -eq 1 ]; then
+		if "$@" >/dev/null 2>&1; then
+			exit 0
+		fi
+	else
+		route=0
+		dns=0
+		route_ready && route=1
+		dns_ready && dns=1
+		if [ "$route" -eq 1 ] && [ "$dns" -eq 1 ]; then
+			exit 0
+		fi
+	fi
+	if [ "$warned" -eq 0 ] && [ "$waited" -ge 5 ]; then
+		echo "wait-for-network: waiting for a usable host network before starting the container" >&2
+		warned=1
+	fi
+	sleep 1
+	waited=$((waited + 1))
+done
+
+if [ "$custom_probe" -eq 1 ]; then
+	echo "wait-for-network: probe did not succeed within ${limit}s" >&2
+else
+	echo "wait-for-network: host network not ready after ${limit}s (default route: ${route}, dns: ${dns}); exiting so systemd retries" >&2
+fi
+exit 1

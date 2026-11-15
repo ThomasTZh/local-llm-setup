@@ -120,6 +120,16 @@ Needs rootless Podman. Generates a SearXNG secret and a Crawl4AI API token,
 pulls both images, installs two user services, and waits until both answer. It
 prints the API token at the end.
 
+Both units run `wait-for-network` before `podman run`. The helper waits up to 120
+seconds for a host default route and working DNS, because user-scope
+`network-online.target` does not wait for connectivity and the rootless network
+stack copies host routing when the container starts. With no network at boot the
+units fail and systemd retries them, so the stack comes up when connectivity
+returns. Changing the host network while the containers run still needs
+`systemctl --user restart local-ai-searxng local-ai-crawl4ai`. The
+[boot readiness record](../verification/web-stack-boot-readiness.md) lists what
+was checked and what was not.
+
 Images are pinned by tag here, not by digest. The recorded machine pins digests;
 if you want the same immutability, run `podman images --digests` after the first
 pull and replace the tags in the two unit files with `@sha256:...` references.
@@ -160,14 +170,18 @@ not the architecture:
 
 Executed on the recorded machine: this exact llama.cpp commit and build flags, the
 router started from the published preset, the three models listed and served,
-hash verification of all four downloads, and the search and crawl services.
+hash verification of all four downloads, the search and crawl services, and the
+readiness gate before both web-stack services including a boot after the change.
 
 Executed as part of preparing this recipe: the router preset was started from a
 plain command line with no local tooling, and returned three model ids; every
-script passes a shell syntax check; the ini rendering was run.
+script passes a shell syntax check; the ini rendering was run; the readiness
+helper was exercised on a live network and with a failing probe, and both unit
+files pass `systemd-analyze verify`.
 
 Not executed: a full clean-machine run of these scripts, the Podman install path
 (no container runtime in the environment used to write this), a GPU load test in
 that environment, and the ComfyUI installation. Steps that could not be run here
-are marked in the verification record at
-[`../verification/snapshot-2026-10-27.md`](../verification/snapshot-2026-10-27.md).
+are marked in the verification records at
+[`../verification/snapshot-2026-10-27.md`](../verification/snapshot-2026-10-27.md)
+and [`../verification/web-stack-boot-readiness.md`](../verification/web-stack-boot-readiness.md).

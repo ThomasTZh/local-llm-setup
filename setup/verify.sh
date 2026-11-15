@@ -77,6 +77,12 @@ if [ -n "$token" ]; then
 else
   bad "no Crawl4AI token found at ~/.config/local-ai/web-stack/crawl4ai.env"
 fi
+gate="$HOME/.config/local-ai/web-stack/wait-for-network"
+if [ -x "$gate" ]; then
+  if timeout 10 "$gate" 5; then ok "network readiness gate passes"; else bad "network readiness gate did not pass within 5s"; fi
+else
+  bad "no network readiness gate at ~/.config/local-ai/web-stack/wait-for-network"
+fi
 
 if [ "$do_load" = true ] && curl -sf -m 5 "$BASE/props" >/dev/null; then
   echo "generation (this loads the model, expect 30 to 90 seconds for the first call)"

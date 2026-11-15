@@ -31,7 +31,8 @@ a written record instead of from a running machine.
   outside the router.
 - **Private search and crawl:** SearXNG [7] on `8888` and Crawl4AI [8] on
   `11235`, both in rootless Podman containers, exposed as three tools
-  (`web_search`, `web_fetch`, `web_crawl`).
+  (`web_search`, `web_fetch`, `web_crawl`); service start waits for host network
+  readiness so a cold boot cannot leave a container without egress.
 - **On-demand images:** ComfyUI [6] with Sakura Qwen Image 2.1 Turbo [5] on the
   second card, started and stopped independently of inference.
 - **Rebuild and check:** `setup/preflight.sh`, `build-llama.sh`,
@@ -124,7 +125,7 @@ per-card tuning, and the exact unexecuted steps are in
 | Component | Path | Contents | Class |
 | --- | --- | --- | --- |
 | Project description | `README.md` | This page | Original |
-| Rebuild recipe | `setup/` | Seven scripts, three service units, router preset template, example environment files | Original |
+| Rebuild recipe | `setup/` | Seven scripts, a network readiness helper, three service units, router preset template, example environment files | Original |
 | Double-click launcher | `launchers/` | Supervisor, installer, uninstaller, and usage note | Original |
 | Launcher profiles | `config/profiles.json` | Context, cache, split, and template settings; local paths and device identifiers removed | Original |
 | Weight record | `models/manifest.json` | Repositories, revisions, byte counts, SHA-256 hashes | Original |

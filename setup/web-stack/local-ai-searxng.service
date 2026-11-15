@@ -1,11 +1,13 @@
 [Unit]
 Description=Private local SearXNG search service
 Documentation=https://docs.searxng.org/admin/installation-docker.html
-Wants=network-online.target
-After=network-online.target
+# User-scope network-online.target does not wait for connectivity. Rootless pasta
+# copies host routes and DNS when the container starts, so start only after the
+# readiness gate confirms a usable host network.
 
 [Service]
 Type=simple
+ExecStartPre=%h/.config/local-ai/web-stack/wait-for-network
 ExecStart=/usr/bin/podman run --replace --rm --name local-ai-searxng --pull=never --label local-ai.web-stack=searxng --publish 127.0.0.1:8888:8080 --memory=768m --memory-swap=768m --pids-limit=384 --env SEARXNG_BASE_URL=http://127.0.0.1:8888/ --volume %h/.config/local-ai/web-stack/searxng-settings.yml:/etc/searxng/settings.yml:ro,Z ghcr.io/searxng/searxng:2026.9.25-12f8b6515
 ExecStop=/usr/bin/podman stop --time 20 local-ai-searxng
 Restart=on-failure
