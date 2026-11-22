@@ -3,7 +3,7 @@
 set -uo pipefail
 
 AI_HOME="${AI_HOME:-$HOME/local-llm-setup}"
-require_disk_gb=90
+require_disk_gb=110
 fails=0
 warns=0
 

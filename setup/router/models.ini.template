@@ -84,3 +84,26 @@ mmproj = @AI_HOME@/models/mmproj-Swift-1.5-Qwen3.8-27B-F16.gguf
 mmproj-offload = 1
 mmproj-device = CUDA1
 load-on-startup = false
+
+# 24 physical layers, of which 6-17 run three times per token. A 1:1 split puts
+# every weight layer on CUDA0; 10,38 places 10 of the 24 on the first card.
+[inkling2-mini-iq4-xs]
+model = @AI_HOME@/models/Inkling-2-Mini-UD-IQ4_XS.gguf
+ctx-size = 196608
+cache-type-k = q8_0
+cache-type-v = q8_0
+tensor-split = 10,38
+batch-size = 1024
+ubatch-size = 256
+threads = 7
+threads-batch = 8
+reasoning-effort = high
+temperature = 1.0
+top-p = 1.0
+top-k = 0
+min-p = 0.0
+spec-type = none
+mmproj = @AI_HOME@/models/mmproj-Inkling-2-Mini-F16.gguf
+mmproj-offload = 1
+mmproj-device = CUDA0
+load-on-startup = false

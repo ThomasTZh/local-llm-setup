@@ -1,7 +1,7 @@
 {
   "providers": {
     "llama-cpp": {
-      "name": "llama.cpp · local Qwen3.8/Gemma-4 catalogue · dual GPU",
+      "name": "llama.cpp · local catalogue · dual GPU",
       "baseUrl": "http://127.0.0.1:8080/v1",
       "api": "openai-completions",
       "apiKey": "local-llama",
@@ -117,42 +117,43 @@
               }
             }
           }
-        }
-      ]
-    },
-    "ollama": {
-      "name": "Ollama · local Qwen3.8",
-      "baseUrl": "http://127.0.0.1:11434/v1",
-      "api": "openai-completions",
-      "apiKey": "local-llama",
-      "models": [
+        },
         {
-          "id": "qwen3.8-27b-q4:latest",
-          "name": "Qwen3.8-27B Q4_K_M · Ollama · 128K",
+          "id": "inkling2-mini-iq4-xs",
+          "name": "Inkling-2-Mini UD-IQ4_XS · Vision · 192K",
           "reasoning": true,
           "input": [
             "text",
             "image"
           ],
-          "contextWindow": 131072,
-          "maxTokens": 131072,
+          "contextWindow": 196608,
+          "maxTokens": 196608,
           "thinkingLevelMap": {
             "off": "none",
+            "low": "low",
             "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh",
             "minimal": null,
-            "low": null,
-            "high": null,
-            "xhigh": null,
             "max": null
           },
           "compat": {
             "supportsStore": false,
             "supportsDeveloperRole": false,
-            "supportsReasoningEffort": true,
+            "supportsReasoningEffort": false,
             "supportsUsageInStreaming": true,
             "supportsStrictMode": false,
             "maxTokensField": "max_tokens",
-            "thinkingFormat": "openai"
+            "thinkingFormat": "chat-template",
+            "chatTemplateKwargs": {
+              "enable_thinking": {
+                "$var": "thinking.enabled"
+              },
+              "reasoning_effort": {
+                "$var": "thinking.effort",
+                "omitWhenOff": true
+              }
+            }
           }
         }
       ]

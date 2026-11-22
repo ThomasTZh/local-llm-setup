@@ -21,11 +21,13 @@ export AI_HOME="$HOME/local-llm-setup"
 | Driver | A driver new enough for both cards | 595.104.02, open module |
 | CUDA toolkit | 13.x with `nvcc` | 13.2 |
 | Memory | 32 GB | 31 GiB |
-| Disk | 40 GB for text, 80 GB with image generation | |
+| Disk | 60 GB for text, 100 GB with image generation | |
 | Tools | `cmake`, `g++`, `git`, `python3`, `curl`, `hf` CLI | |
 
 The catalogue is sized for 30 GB of VRAM. One 24 GB card would run the 15.2 GiB
-text model at a shorter context; one 16 GB card would not.
+text model at a shorter context; one 16 GB card would not. The Inkling profile is
+the tightest of the four and sets the ceiling: it wants about 24 GiB once the
+weights, the cache for 196,608 tokens, and its compute buffers are placed.
 
 ## Step 0: check the machine
 
@@ -42,8 +44,10 @@ does not change anything.
 bash setup/build-llama.sh
 ```
 
-Clones llama.cpp, checks out the pinned commit, builds with CUDA and Flash
-Attention for both architectures, and prints the version. Expect the build to be
+Clones llama.cpp, checks out the pinned commit, applies the mask-chunking patch
+from upstream PR #32752 (sha256 checked, idempotent), builds with CUDA and Flash
+Attention for both architectures, and prints the version. The patch is required
+for the Inkling profile and harmless for the other three. Expect the build to be
 the longest single step; it is CPU-bound and uses all cores. The result is
 `$AI_HOME/build/bin/llama-server` plus shared libraries in the same directory.
 
@@ -53,10 +57,12 @@ the longest single step; it is CPU-bound and uses all cores. The result is
 bash setup/download-models.sh
 ```
 
-About 34 GB: the Swift 1.5 Qwen3.8-27B Q4_K_S weights, its F16 projector, the
-Gemma-4-31B QAT Q4_0 weights, and Google's canonical Gemma chat template. Ends by
-verifying all four SHA-256 values, so a truncated or corrupted download fails
-here rather than at load time.
+About 51 GB: the Swift 1.5 Qwen3.8-27B Q4_K_S weights, its F16 projector, the
+Gemma-4-31B QAT Q4_0 weights, the Inkling-2-Mini UD-IQ4_XS weights, its F16
+projector, and Google's canonical Gemma chat template. The Inkling file is
+published under `Mainline_Support/` with a `.gguf_file` suffix and is renamed
+here. Ends by verifying all six SHA-256 values, so a truncated or corrupted
+download fails here rather than at load time.
 
 ## Step 3: render the router config and start it
 
@@ -81,8 +87,10 @@ Nothing is loaded yet. In another terminal:
 curl -s http://127.0.0.1:8080/v1/models | python3 -m json.tool | grep '"id"'
 ```
 
-Expect three ids and no process holding VRAM. The first request loads a model and
-takes roughly half a minute; switching models unloads the previous one.
+Expect four ids and no process holding VRAM. The first request loads a model and
+takes roughly half a minute; switching models unloads the previous one. Ingesting
+a full 196,608-token window into the Inkling profile takes about half an hour, so
+that profile suits long documents rather than quick questions.
 
 To run it as a user service:
 
@@ -108,7 +116,8 @@ bash setup/verify.sh --load   # also generates a short reply
 ```
 
 The `--load` run is the one that proves the GPUs actually work: it triggers a
-model load and asks for a few tokens.
+model load and asks for a few tokens. It uses the Swift text id; substitute
+`inkling2-mini-iq4-xs` to exercise the new profile.
 
 ## Step 5: private search and crawl (optional)
 
@@ -163,25 +172,38 @@ not the architecture:
   on 30 GB; dropping to q8_0/q8_0 costs VRAM, and raising toward f16 costs a lot.
 - `threads` 7 and `threads-batch` 8 suit 10 cores with hyperthreading. Keep
   generation threads at or below physical core count.
-- `mmproj-device = CUDA1` keeps the vision projector on the second card, which is
-  where it fits alongside its share of the weights.
+- `mmproj-device = CUDA1` keeps the Swift vision projector on the second card,
+  which is where it fits alongside its share of the weights. The Inkling entry
+  uses `CUDA0` instead because at 196,608 tokens the second card has only about
+  380 MiB left, while the first has 1,500 MiB once its own projector is loaded.
+- The Inkling split is `10,38`, not a round ratio. Its 48 logical layers share 24
+  physical weight sets and loop three times per token, so a 1:1 split places
+  every weight layer on the first card and the load fails. 10:38 puts 10 of the 24
+  on the first card and 14 on the second.
+- `ubatch-size = 256` for Inkling is a memory choice, not a speed choice. Its
+  attention mask grows with context times micro-batch; 384 failed to load at
+  196,608 and 256 fits with the reserves intact.
 
 ## What was tested, and what was not
 
-Executed on the recorded machine: this exact llama.cpp commit and build flags, the
-router started from the published preset, the three models listed and served,
-hash verification of all four downloads, the search and crawl services, and the
-readiness gate before both web-stack services including a boot after the change.
+Executed on the recorded machine: this exact llama.cpp commit and build flags
+with the mask patch, the router started from the published preset, the four models
+listed (three of them served end to end), hash verification of all six downloads,
+the search and crawl services, and the readiness gate before both web-stack
+services including a boot after the change. The Inkling profile was additionally
+loaded and filled to 194,613 tokens, and an image turn was verified against it; see
+[`../verification/inkling-context-ladder.md`](../verification/inkling-context-ladder.md).
 
 Executed as part of preparing this recipe: the router preset was started from a
-plain command line with no local tooling, and returned three model ids; every
+plain command line with no local tooling, and returned four model ids; every
 script passes a shell syntax check; the ini rendering was run; the readiness
 helper was exercised on a live network and with a failing probe, and both unit
 files pass `systemd-analyze verify`.
 
 Not executed: a full clean-machine run of these scripts, the Podman install path
-(no container runtime in the environment used to write this), a GPU load test in
-that environment, and the ComfyUI installation. Steps that could not be run here
+(no container runtime in the environment used to write this), and the ComfyUI
+installation. Long-context answer quality was not measured for any profile, only
+memory stability and speed, so retrieval accuracy at depth is unknown. Steps that could not be run here
 are marked in the verification records at
 [`../verification/snapshot-2026-10-27.md`](../verification/snapshot-2026-10-27.md)
 and [`../verification/web-stack-boot-readiness.md`](../verification/web-stack-boot-readiness.md).

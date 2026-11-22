@@ -18,10 +18,10 @@ if curl -sf -m 5 "$BASE/props" >/dev/null; then
   [ "$role" = "router" ] && ok "router answering on $BASE" || bad "service on $BASE is not a router (role=$role)"
   ids=$(curl -sf -m 5 "$BASE/v1/models" | python3 -c 'import json,sys; print("\n".join(m["id"] for m in json.load(sys.stdin)["data"]))')
   count=$(printf '%s\n' "$ids" | grep -c . || true)
-  if [ "$count" -eq 3 ]; then
-    ok "catalogue lists the expected three models"
+  if [ "$count" -eq 4 ]; then
+    ok "catalogue lists the expected four models"
   elif [ "$count" -ge 1 ]; then
-    ok "catalogue lists $count models (the recorded machine has 3)"
+    ok "catalogue lists $count models (the recorded machine has 4)"
   else
     bad "catalogue is empty"
   fi
@@ -89,7 +89,7 @@ if [ "$do_load" = true ] && curl -sf -m 5 "$BASE/props" >/dev/null; then
   start=$(date +%s)
   answer=$(curl -s -m 300 "$BASE/v1/chat/completions" \
     -H 'Content-Type: application/json' \
-    -d '{"model":"swift-1.5-qwen3.8-27b-q4-k-s","messages":[{"role":"user","content":"Reply with the single word: ready"}],"max_tokens":16}' \
+    -d '{"model":"swift-1.5-qwen3.8-27b-q4-k-s","messages":[{"role":"user","content":"Reply with the single word: ready"}],"max_tokens":64}' \
     | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["choices"][0]["message"].get("content","").strip())' 2>/dev/null)
   elapsed=$(( $(date +%s) - start ))
   [ -n "$answer" ] && ok "model answered in ${elapsed}s: $answer" || bad "no answer from the model"

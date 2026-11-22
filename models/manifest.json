@@ -28,6 +28,24 @@
           "sha256": "b51c17e9011abaf08158f9534be1b21f0cde4999a4a064c8d5286f4e2b2c37fa"
         }
       ]
+    },
+    {
+      "repository": "unsloth/Inkling-2-Mini-GGUF",
+      "revision": "45fd08764f2b0bf16b03a5483a80e5c7aaec8772",
+      "files": [
+        {
+          "filename": "Inkling-2-Mini-UD-IQ4_XS.gguf",
+          "bytes": 15733756512,
+          "sha256": "374970bf6f151fc50da49419751c3e77b82e373a3b9445ded617bd386cd12163",
+          "sourcePath": "Mainline_Support/Inkling-2-Mini-UD-IQ4_XS.gguf_file"
+        },
+        {
+          "filename": "mmproj-Inkling-2-Mini-F16.gguf",
+          "bytes": 639348160,
+          "sha256": "3bff75ffeb2d6e0371ba7bd42e30d26a7d98aea681fa44b03b5a20891cfa2c5f",
+          "sourcePath": "mmproj-F16.gguf"
+        }
+      ]
     }
   ]
 }

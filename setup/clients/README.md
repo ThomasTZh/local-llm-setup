@@ -6,13 +6,15 @@ any client that accepts a base URL and a model id will work.
 | Endpoint | Base URL | Notes |
 |---|---|---|
 | Router | `http://127.0.0.1:8080/v1` | Model ids from `GET /v1/models`; the API key is not checked, any string works |
-| Ollama | `http://127.0.0.1:11434/v1` | Only if you installed the Ollama fallback separately |
 
 Model ids on the router are the section names in `setup/router/models.ini`:
 
 - `swift-1.5-qwen3.8-27b-q4-k-s` for text, 217,088 tokens of context
 - `swift-1.5-qwen3.8-27b-q4-k-s-vision` for images, 180,224 tokens
 - `gemma-4-31b-it-qat-q4-0-uncensored-heretic-q4-0` for the short-context second opinion, 65,536 tokens
+- `inkling2-mini-iq4-xs` for images and long documents, 196,608 tokens; slower to
+  fill and slower to answer than the others, see
+  [`../verification/inkling-context-ladder.md`](../../verification/inkling-context-ladder.md)
 
 ## Pi
 
@@ -24,13 +26,14 @@ pi --model llama-cpp/swift-1.5-qwen3.8-27b-q4-k-s
 ```
 
 The file also carries the thinking-level mapping per model, which is what makes
-the thinking selector in Pi behave. The `apiKey` value is a placeholder; the
-router ignores it.
+the thinking selector in Pi behave. The Inkling entry additionally offers the
+`high` level, which matches that model's own default. The `apiKey` value is a
+placeholder; the router ignores it.
 
 ## DSH
 
 A stock DSH install (`dsh web`) can be pointed at the router base URL with any of
-the three model ids. The DSH configuration on the recorded machine is bespoke:
+the four model ids. The DSH configuration on the recorded machine is bespoke:
 presets, the MCP gateway, and the notification plugin are local work that is not
 part of this recipe. Treat DSH as one client among several, not a dependency.
 
