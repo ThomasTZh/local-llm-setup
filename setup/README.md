@@ -56,7 +56,7 @@ bash setup/download-models.sh
 ```
 
 About 52 GB: the Swift 1.5 Qwen3.8-27B Q4_K_S weights, its F16 projector, the
-Gemma-4-31B QAT Q4_0 weights, the Qwen4-35B-A3B UD-IQ4_XS shards, its MTP sidecar
+Gemma-4-31B QAT Q4_0 weights, the Qwen4-35B-A3B UD-Q4_K_M shards, its MTP sidecar
 and F16 projector, and Google's canonical Gemma chat template. Ends by verifying
 all seven SHA-256 values, so a truncated or corrupted download fails here rather
 than at load time.
@@ -87,10 +87,10 @@ curl -s http://127.0.0.1:8080/v1/models | python3 -m json.tool | grep '"id"'
 Expect four ids and no process holding VRAM. The first request loads a model and
 takes roughly half a minute; switching models unloads the previous one.
 
-The Qwen4 profile in this list is the standby: llama.cpp on those weights tops out at
-262,144 tokens here and pushes the display card under its reserve above 131,072, so
-it is deployed at 128K. The fast Qwen4 path is Strata on 8090, built separately and
-documented in [`strata/README.md`](strata/README.md).
+These four are the llama.cpp catalogue. Qwen4 is not in it: it runs on Strata at
+`127.0.0.1:8090`, built separately and documented in
+[`strata/README.md`](strata/README.md). llama.cpp was measured with the same weights
+and rejected above 262,144 tokens, where the display card runs out of its reserve.
 
 To run it as a user service:
 
@@ -116,8 +116,7 @@ bash setup/verify.sh --load   # also generates a short reply
 ```
 
 The `--load` run is the one that proves the GPUs actually work: it triggers a
-model load and asks for a few tokens. It uses the Swift text id; substitute
-`qwen4-35b-a3b-standby` to exercise the Qwen4 fallback profile.
+model load and asks for a few tokens. It uses the Swift text id.
 
 ## Step 5: private search and crawl (optional)
 
@@ -181,7 +180,7 @@ not the architecture:
 
 Executed on the recorded machine: this exact llama.cpp commit and build flags, the
 router started from the published preset, the four models listed (all served end to
-end), hash verification of all seven downloads, the search and crawl services, and
+end), hash verification of every download, the search and crawl services, and
 the readiness gate before both web-stack services including a boot after the change.
 Qwen4 was additionally run on Strata at six context rungs up to 524,288 tokens, with
 an image turn; see [`../verification/qwen4-context-ladder.md`](../verification/qwen4-context-ladder.md).

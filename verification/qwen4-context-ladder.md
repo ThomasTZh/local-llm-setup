@@ -10,7 +10,6 @@ which engine should serve it. Answer quality is not measured here.
 | Weights | UD-Q4_K_M, two shards, 23.66 GB of weights plus an 11.52 GB engram table |
 | Primary engine | Strata `qwen4-opt` fork, commit `a8f45982`, geometry `q4_lite` |
 | Primary settings | int8 KV, MTP `--spec 4`, engram table in system RAM |
-| Standby engine | llama.cpp `a274a3948`, `q8_0` caches, 128K |
 | Hardware | RTX 4080 16 GB (display) and RTX 5060 Ti 16 GB, PCIe, no NVLink |
 
 ## Context ladder on Strata (UD-Q4_K_M)
@@ -43,19 +42,13 @@ the planned ceiling; the same rules applied to UD-Q4_K_M reach 44% further. The
 64.5 tok/s at 589,824, so treat the decode column as a band of roughly 48-68 tok/s
 rather than a trend.
 
-## Engine comparison
+## Why one engine
 
-The same 2,565-token prompt through both engines:
-
-| Engine | Prefill | Decode | Context that holds |
-|---|---:|---:|---|
-| Strata | 1,329 tok/s | 83.6 tok/s | 753,664 with 1.1 GB spare |
-| llama.cpp | 2,553 tok/s | 54.9 tok/s (77.6 tok/s on a ~20-token prompt) | 262,144 leaves 924 MiB on the display card, below its reserve |
-
-llama.cpp wins prefill and is not the much slower path the Strata fork's published
-numbers imply. Strata wins the capability that matters for this deployment: twice
-the context with a usable reserve. The llama.cpp profile is therefore deployed at
-128K and labelled "standby · slow" in both clients.
+The same 2,565-token prompt through both engines: Strata prefilled at 1,329 tok/s and
+decoded at 83.6 tok/s; llama.cpp prefilled at 2,553 tok/s and decoded at 54.9 tok/s.
+llama.cpp is faster to fill and not far behind on decode, but it pushes the display
+card under its reserve above 262,144 tokens, so it serves the other three profiles
+and Qwen4 runs only on Strata.
 
 ## Functional checks
 
@@ -72,7 +65,7 @@ the context with a usable reserve. The llama.cpp profile is therefore deployed a
 
 ## Not measured
 
-- Context above 753,664 on Strata, and above 262,144 on llama.cpp.
+- Context above 753,664 on Strata.
 - Answer quality, perplexity, or retrieval accuracy at depth.
 - Runs longer than a 750K-token prefill plus follow-ups, roughly four minutes of
   continuous work.

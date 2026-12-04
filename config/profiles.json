@@ -15,7 +15,8 @@
     "qwen4-35b-a3b": {
       "repository": "unsloth/Qwen4-35B-A3B-GGUF",
       "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
-      "nativeContext": 1048576
+      "nativeContext": 1048576,
+      "note": "Weights for the Strata-served Qwen4 profile; no llama.cpp profile uses this source."
     }
   },
   "chatTemplates": {
@@ -276,41 +277,6 @@
           }
         },
         "matlabTaskQualification": false
-      }
-    },
-    "qwen4-standby": {
-      "source": "qwen4-35b-a3b",
-      "modelFile": "qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
-      "alias": "qwen4-35b-a3b-standby",
-      "displayName": "Qwen4-35B-A3B \u00b7 standby \u00b7 slow",
-      "context": 131072,
-      "cacheK": "q8_0",
-      "cacheV": "q8_0",
-      "tensorSplit": "1,1",
-      "mtp": false,
-      "mmprojFile": "mmproj-Qwen4-35B-A3B-F16.gguf",
-      "input": [
-        "text",
-        "image"
-      ],
-      "reasoningEffort": "high",
-      "thinkingLevels": [
-        "off",
-        "low",
-        "high",
-        "xhigh"
-      ],
-      "qualified": false,
-      "deploymentApproved": true,
-      "deploymentApproval": {
-        "basis": "Fallback path on llama.cpp at 131,072 tokens; the primary is the Strata-served profile at 524,288, documented under setup/strata/.",
-        "record": "verification/qwen4-context-ladder.md"
-      },
-      "runtime": {
-        "batchSize": 1024,
-        "ubatchSize": 256,
-        "threads": 7,
-        "threadsBatch": 8
       }
     }
   },

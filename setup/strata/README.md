@@ -145,5 +145,6 @@ Details and the ladder: [`../../verification/qwen4-context-ladder.md`](../../ver
 
 - The expert cache is not persisted; every start re-learns which experts are hot.
 - The engram table (10.7 GiB) is resident in RAM only while the server runs.
-- The engine pin is a single maintainer's fork with no releases. The llama.cpp path
-  remains the independent fallback.
+- The engine pin is a single maintainer's fork with no releases. There is no second
+  engine for this model: llama.cpp was measured as a fallback and rejected above
+  262,144 tokens, where the display card runs out of reserve.

@@ -13,10 +13,9 @@ Model ids on the router are the section names in `setup/router/models.ini`:
 - `swift-1.5-qwen3.8-27b-q4-k-s` for text, 217,088 tokens of context
 - `swift-1.5-qwen3.8-27b-q4-k-s-vision` for images, 180,224 tokens
 - `gemma-4-31b-it-qat-q4-0-uncensored-heretic-q4-0` for the short-context second opinion, 65,536 tokens
-- `qwen4-35b-a3b-standby` for Qwen4 on llama.cpp, 131,072 tokens, labelled slow
 
-Qwen4 also runs on a second local endpoint, Strata at `http://127.0.0.1:8090/v1`,
-where it holds 524,288 tokens. See [`../strata/README.md`](../strata/README.md).
+Qwen4 runs on a second local endpoint, Strata at `http://127.0.0.1:8090/v1`, where it
+holds 753,664 tokens. See [`../strata/README.md`](../strata/README.md).
 
 ## Pi
 
