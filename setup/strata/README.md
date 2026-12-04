@@ -105,7 +105,7 @@ Anthropic APIs. The configuration lives in `strata.json`:
            "--expert-cache", "auto", "--prefill", "auto",
            "--spec", "4", "--spec-min-p", "0.35",
            "--mtp", "models/strata/mtp-rt", "--mtp-hnorm", "stream", "--mtp-q4", "all",
-           "--max-context", "753664", "--kv", "int8", "--vram-reserve-mib", "1024",
+           "--max-context", "458752", "--kv", "int8", "--vram-reserve-mib", "1024",
            "--vision", "--serve", "--layer-split", "auto"],
   "tokenizer": "models/strata/pack-trunk40/tokenizer",
   "model_name": "qwen4-35b-a3b-iq4-xs",
@@ -133,9 +133,9 @@ before `/health` reports `"loaded": true`; the engram table is read into RAM at 
 
 | Item | Value |
 |---|---|
-| VRAM at 753,664 | 1,111 MiB free (4080) / 1,134 MiB (5060 Ti) |
-| Prefill | 2,879-4,653 tok/s; a 750K-token prompt in about 4 minutes |
-| Decode | 48-68 tok/s across the ladder |
+| VRAM at 458,752 | 1,097 MiB free (4080) / 3,524 MiB (5060 Ti) at rest |
+| Prefill | about 4,140 tok/s; a 455,718-token prompt in about 2 minutes |
+| Decode | 57-81 tok/s across runs at 458,752 |
 | MTP acceptance | 24-31 of 35-47 drafts |
 | Vision | CPU encoder, no VRAM, correct on a real screenshot |
 

@@ -9,7 +9,7 @@ which engine should serve it. Answer quality is not measured here.
 |---|---|
 | Weights | UD-Q4_K_M, two shards, 23.66 GB of weights plus an 11.52 GB engram table |
 | Primary engine | Strata `qwen4-opt` fork, commit `a8f45982`, geometry `q4_lite` |
-| Primary settings | int8 KV, MTP `--spec 4`, engram table in system RAM |
+| Primary settings | int8 KV, MTP `--spec 4`, engram table in system RAM, `--prefill auto`, `--expert-cache auto` |
 | Hardware | RTX 4080 16 GB (display) and RTX 5060 Ti 16 GB, PCIe, no NVLink |
 
 ## Context ladder on Strata (UD-Q4_K_M)
@@ -29,12 +29,33 @@ the deployment requires and went upward until a rung failed.
 | 589,824 | 586,794 | 3,241 tok/s | 64.5 tok/s | 1,105 / 1,132 MiB |
 | 655,360 | 652,332 | 3,057 tok/s | 56.2 tok/s | 1,111 / 1,126 MiB |
 | 720,896 | 717,870 | 2,953 tok/s | 53.1 tok/s | 1,171 / 1,126 MiB |
-| **753,664** | **750,630** | **2,879 tok/s** | **48.6 tok/s** | **1,111 / 1,134 MiB** |
+| 753,664 | 750,630 | 2,879 tok/s | 48.6 tok/s | 1,111 / 1,134 MiB |
 | 786,432 | 783,408 | 2,844 tok/s | 32.3 tok/s | 180 / 1,130 MiB — failed |
 
-The deployed value is **753,664**, the highest rung that passed. At 786,432 the
-display card is left with 180 MiB, below the 1,024 MiB reserve this deployment
-keeps for the desktop, so that rung is rejected rather than tuned around.
+**The deployment runs at 458,752**, chosen for this tuning target rather than for
+maximum context. The highest rung that passes the reserve rules is 753,664; at
+786,432 the display card is left with 180 MiB, below the 1,024 MiB reserve this
+deployment keeps for the desktop, so that rung is rejected rather than tuned around.
+
+## Tuning at 458,752
+
+Three repeats per configuration (pooled across runs where a configuration was
+measured twice), a fresh full-window prompt each time so the prefix cache cannot
+shorten the prefill, and the reserve checked after every request.
+
+| Configuration | Prefill | Decode | n | Outcome |
+|---|---:|---:|---:|---|
+| `--prefill auto` (8,192), `--expert-cache auto`, `--spec-min-p 0.35` | 4,138 tok/s | 81.1 tok/s | 9 | baseline, kept |
+| `--prefill auto:16384` | 4,315 tok/s | 73.7 tok/s | 6 | +4.3% prefill, -9% decode: rejected |
+| `--prefill auto:32768` | 4,310 tok/s | 63.4 tok/s | 3 | no gain over 16K, -22% decode: rejected |
+| `--spec-min-p 0.5` | 4,376 tok/s | 83.5 tok/s | 3 | inside the noise band, acceptance unchanged: rejected |
+| `--expert-cache 8192` | - | - | 1 | did not fit: 697 MiB left on the display card |
+| learned `--expert-profile` | 4,269 tok/s | 83.1 tok/s | 6 | did not reproduce (106.1 then 82.2): rejected |
+
+The expert cache in auto mode sized 6,800-6,940 of the 10,240 slots (66-68%) and grew
+into the remaining headroom during use, so it is filling the VRAM available. Decode
+medians for identical settings ranged 57.3-99.0 tok/s between runs; that spread is why
+no configuration change was adopted on this hardware at these sample sizes.
 
 An earlier pass with UD-IQ4_XS reached 524,288 and stopped there because that was
 the planned ceiling; the same rules applied to UD-Q4_K_M reach 44% further. The

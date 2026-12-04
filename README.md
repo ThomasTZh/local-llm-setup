@@ -24,11 +24,11 @@ a written record instead of from a running machine.
 - **Text and vision inference:** a llama.cpp [1] router on `127.0.0.1:8080`
   holds three profiles and loads one at a time, and a second engine serves the long-context model.
 - **Long context on 30 GB:** 217,088 tokens for text and 180,224 for vision on the
-  router, and **753,664 tokens** for Qwen4-35B-A3B on a second engine, Strata, with an
+  router, and **458,752 tokens** for Qwen4-35B-A3B on a second engine, Strata, with an
   int8 cache. Qwen4 runs there only; llama.cpp was measured as its fallback but runs
   out of display-card reserve above 262,144 tokens.
 - **A second model family, served two ways:** Qwen4-35B-A3B [10][11] runs at
-  753,664 tokens on Strata [12] in UD-Q4_K_M. llama.cpp serves the other three
+  458,752 tokens on Strata [12] in UD-Q4_K_M. llama.cpp serves the other three
   profiles only.
   Measured limits and the comparison are in
   [`verification/qwen4-context-ladder.md`](verification/qwen4-context-ladder.md);
@@ -173,7 +173,8 @@ their own licences. Full attribution and reconstruction steps are in
 | Model catalogue | Release-tree router on an alternate port | Four ids, all unloaded |
 | Recipe checks | `setup/verify.sh --load` against that router | Pass: router role, four ids, six weight hashes, both web services, readiness gate, one generation. The first run failed the generation step because a 16-token budget was consumed by reasoning; the budget is now 64 |
 | Other profiles on the new engine | One short turn each, plus an image turn for the vision profile | All answered; thinking separated from content |
-| Qwen4 context ladder (UD-Q4_K_M) | Nine rungs, 262,144 to 753,664, each with a full-window prompt and follow-up turns | All passed: 2,879-4,653 tok/s prefill, 48-68 tok/s decode, 1,111 / 1,134 MiB free at 753,664; 786,432 fails the display card's reserve |
+| Qwen4 context ladder (UD-Q4_K_M) | Nine rungs, 262,144 to 753,664, each with a full-window prompt and follow-up turns | All passed; 786,432 fails the display card's reserve. Deployment is fixed at 458,752: 4,140 tok/s prefill, 57.3 tok/s decode on a 455,718-token prompt |
+| Qwen4 tuning A/B at 458,752 | Prefill chunk 8,192/16,384/32,768, expert cache auto vs 8,192, MTP min-p 0.35 vs 0.5, learned expert profile | No change cleared the bar: 16K gave +4.3% prefill and -9% decode, 32K cost 22% decode, the explicit cache did not fit, the learned profile did not reproduce |
 | Engine comparison | Same 2,565-token prompt on both engines | Strata 1,329 tok/s prefill and 83.6 tok/s decode; llama.cpp 2,553 tok/s prefill and 54.9 tok/s decode, both far below their maximum contexts |
 | Qwen4 vision | CPU encoder | Correct description of a real screenshot, 0 VRAM |
 | Upstream links | One request per model repository | All resolve at the recorded revisions |
