@@ -166,14 +166,14 @@
       "models": [
         {
           "id": "qwen4-35b-a3b-iq4-xs",
-          "name": "Qwen4-35B-A3B UD-IQ4_XS · Strata · 512K",
+          "name": "Qwen4-35B-A3B UD-Q4_K_M · Strata · 736K",
           "reasoning": true,
           "input": [
             "text",
             "image"
           ],
-          "contextWindow": 524288,
-          "maxTokens": 524288,
+          "contextWindow": 753664,
+          "maxTokens": 753664,
           "thinkingLevelMap": {
             "off": "none",
             "low": "low",

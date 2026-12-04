@@ -34,9 +34,13 @@ hf download "$GEMMA_REPO" --revision "$GEMMA_REV" \
 
 # Qwen4 ships as two shards under a subdirectory; both stay under models/qwen4/
 # so the split naming survives, and the projector is renamed to the preset's name.
+# Both quants: UD-Q4_K_M is the primary (736K context), UD-IQ4_XS is the llama.cpp
+# standby (128K). The second shard is the engram table and is byte-identical in the
+# two quants in this repository, so it is downloaded once.
 hf download "$QWEN4_REPO" --revision "$QWEN4_REV" \
-  --include "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf" \
-            "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf" \
+  --include "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf" \
+            "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf" \
+            "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf" \
             "MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf" "mmproj-F16.gguf" \
   --local-dir "$MODELS"
 mv -f "$MODELS/mmproj-F16.gguf" "$MODELS/mmproj-Qwen4-35B-A3B-F16.gguf"
@@ -54,6 +58,7 @@ daa1116c9422fa390cc8688495da0e91781f92841dfc3b31a378ff252571745a  mmproj-Swift-1
 b51c17e9011abaf08158f9534be1b21f0cde4999a4a064c8d5286f4e2b2c37fa  gemma-4-31B-it-qat-q4_0-uncensored-heretic-Q4_0.gguf
 513d029c8c267ee07c9d6742dd9958629bb73d4046604524ce3a6734b813120c  qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
 419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4  qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf
+e726deb276e49404c7f4c9f9b095755f658504fc7a2debd81c23f50be45f7d76  qwen4/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
 397b01d27efe1fc0f3f53bafb33f9d4f065cb1c22d7e4b5d042823e03b571f89  qwen4/mtp-Qwen4-35B-A3B-Q8_0.gguf
 3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6  mmproj-Qwen4-35B-A3B-F16.gguf
 SUMS

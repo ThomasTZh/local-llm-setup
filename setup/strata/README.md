@@ -53,14 +53,14 @@ and the engine prints the geometry name at start, so check that line after build
 
 ## Prepare the weights
 
-Download the two UD-IQ4_XS shards, the MTP sidecar and the F16 projector as
+Download the two UD-Q4_K_M shards, the MTP sidecar and the F16 projector as
 `setup/download-models.sh` does. Then build the three artefacts Strata needs:
 
 ```bash
 T=terminal/tools
 # 1. a 40-block trunk view: blk.40 (MTP) and the engram table are cut out
 .venv/bin/python $T/qwen4_split_gguf.py \
-  --gguf models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf \
+  --gguf models/qwen4/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf \
   --out  models/strata/Qwen4-35B-A3B-trunk40.gguf
 
 # 2. the expert pack, built from the trunk, not from the published shard
@@ -99,13 +99,13 @@ Anthropic APIs. The configuration lives in `strata.json`:
   "args": ["--pack", "models/strata/pack-trunk40",
            "--native", "models/strata/Qwen4-35B-A3B-trunk40.gguf",
            "--native-dense-gguf", "models/strata/Qwen4-35B-A3B-trunk40.gguf",
-           "--ple-gguf", "models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+           "--ple-gguf", "models/qwen4/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
            "--ple-io", "ram",
            "--expert-profile", "models/strata/expert-profile-40x256.bin",
            "--expert-cache", "auto", "--prefill", "auto",
            "--spec", "4", "--spec-min-p", "0.35",
            "--mtp", "models/strata/mtp-rt", "--mtp-hnorm", "stream", "--mtp-q4", "all",
-           "--max-context", "524288", "--kv", "int8", "--vram-reserve-mib", "1024",
+           "--max-context", "753664", "--kv", "int8", "--vram-reserve-mib", "1024",
            "--vision", "--serve", "--layer-split", "auto"],
   "tokenizer": "models/strata/pack-trunk40/tokenizer",
   "model_name": "qwen4-35b-a3b-iq4-xs",
@@ -133,9 +133,9 @@ before `/health` reports `"loaded": true`; the engram table is read into RAM at 
 
 | Item | Value |
 |---|---|
-| VRAM at 524,288 | 1,165 MiB free (4080) / 1,890 MiB (5060 Ti) |
-| Prefill | 3,300-4,728 tok/s; a 521K-token prompt in 115 s |
-| Decode | 57-70 tok/s at long context, 84 tok/s at 4K |
+| VRAM at 753,664 | 1,111 MiB free (4080) / 1,134 MiB (5060 Ti) |
+| Prefill | 2,879-4,653 tok/s; a 750K-token prompt in about 4 minutes |
+| Decode | 48-68 tok/s across the ladder |
 | MTP acceptance | 24-31 of 35-47 drafts |
 | Vision | CPU encoder, no VRAM, correct on a real screenshot |
 

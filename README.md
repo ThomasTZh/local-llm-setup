@@ -24,10 +24,11 @@ a written record instead of from a running machine.
 - **Text and vision inference:** a llama.cpp [1] router on `127.0.0.1:8080`
   holds four profiles and loads one at a time, and a second engine serves the long-context model.
 - **Long context on 30 GB:** 217,088 tokens for text and 180,224 for vision on the
-  router, and **524,288 tokens** for Qwen4-35B-A3B on a second engine, Strata, with an
+  router, and **753,664 tokens** for Qwen4-35B-A3B on a second engine, Strata, with an
   int8 cache.
 - **A second model family, served two ways:** Qwen4-35B-A3B [10][11] runs at
-  524,288 tokens on Strata [12] and at 131,072 on llama.cpp as a labelled standby.
+  753,664 tokens on Strata [12] in UD-Q4_K_M, and at 131,072 on llama.cpp in
+  UD-IQ4_XS as a labelled standby.
   Measured limits and the comparison are in
   [`verification/qwen4-context-ladder.md`](verification/qwen4-context-ladder.md);
   the Strata recipe is under [`setup/strata/`](setup/strata/README.md).
@@ -86,7 +87,7 @@ a written record instead of from a running machine.
 | Language/compiler | `g++` and CMake for the llama.cpp build; CUDA toolkit 13.2 (`nvcc` V13.2.51); Python 3.13 for the image stack |
 | Hardware | Intel i5-12600K, 10 cores and 16 threads, 31 GiB RAM; RTX 4080 16 GB (Ada, compute 8.9) and RTX 5060 Ti 16 GB (Blackwell, compute 12.0), no NVLink; NVIDIA 620.70.06 open kernel module |
 | Libraries | llama.cpp `1.1.1-dev` build 12992 at commit `a274a3948`; Strata `qwen4-opt` `a8f45982` [12]; CUDA 13.2; PyTorch 2.13.0+cu130; ComfyUI 0.37.0; ComfyUI-GGUF `373048b` |
-| Input | None. The recipe downloads about 52 GB of weights and verifies seven SHA-256 values |
+| Input | None. The recipe downloads about 76 GB of weights and verifies nine SHA-256 values |
 
 ## Install and run
 
@@ -102,7 +103,7 @@ bash setup/preflight.sh
 # 1. build llama.cpp at the pinned commit, apply the mask patch, compile
 bash setup/build-llama.sh
 
-# 2. fetch about 52 GB of weights and verify seven SHA-256 values
+# 2. fetch about 76 GB of weights and verify nine SHA-256 values
 bash setup/download-models.sh
 
 # 3. render the router preset and start it on 127.0.0.1:8080
@@ -124,7 +125,7 @@ bash launchers/install-launcher.sh          # menu entry for the router
 
 Expected output: `GET /v1/models` lists four ids with nothing loaded;
 `verify.sh` reports the router, the four model ids, both web services when
-installed, and seven matching weight hashes; `verify.sh --load` returns a short
+installed, and nine matching weight hashes; `verify.sh --load` returns a short
 reply. The launcher installs a menu entry that starts the same router and stops
 it with Ctrl+C; see [`launchers/README.md`](launchers/README.md). Requirements,
 per-card tuning, and the exact unexecuted steps are in
@@ -149,7 +150,7 @@ per-card tuning, and the exact unexecuted steps are in
 | llama.cpp | — | Build 12992, commit `a274a3948`; MIT [1] | Third-party |
 | Swift 1.5 Qwen3.8-27B | — | Revision `a1614465`, Q4_K_S weights plus F16 projector [2] | Third-party |
 | Gemma-4-31B QAT Q4_0 | — | Revision `053a14ea` [3], with the canonical chat template from `google/gemma-4-31B-it` [4] | Third-party |
-| Qwen4-35B-A3B | — | Revision `85a51187`, UD-IQ4_XS shards, MTP sidecar and F16 projector [10], converted from the original checkpoint [11] | Third-party |
+| Qwen4-35B-A3B | — | Revision `85a51187`, UD-Q4_K_M shards for the primary and UD-IQ4_XS for the standby, MTP sidecar and F16 projector [10], converted from the original checkpoint [11] | Third-party |
 | Strata and its `qwen4-opt` fork | — | Engine `a8f45982`; MIT [12] | Third-party |
 | Sakura Qwen Image 2.1 Turbo | — | Revision `583e2bf9`, Qwen Research Licence [5] | Third-party |
 | ComfyUI and ComfyUI-GGUF | — | 0.37.0 and `373048b`; GPL-3.0 and Apache-2.0 [6] | Third-party |
@@ -165,15 +166,15 @@ their own licences. Full attribution and reconstruction steps are in
 
 | Check | Conditions | Result |
 | --- | --- | --- |
-| Weight integrity | Seven weight files on disk against [`models/manifest.json`](models/manifest.json), plus the chat template | 7/7 match; prefixes `46a360c2…`, `daa1116c…`, `b51c17e9…`, `513d029c…`, `419b9385…`, `397b01d2…`, `3805de49…`; template `ae53464b…` matches |
+| Weight integrity | Nine weight files on disk against [`models/manifest.json`](models/manifest.json), plus the chat template | All match; prefixes `46a360c2…`, `daa1116c…`, `b51c17e9…`, `513d029c…`, `419b9385…`, `e726deb2…`, `397b01d2…`, `3805de49…`; template `ae53464b…` matches |
 | Engine build | Pinned commit plus the mask patch, CUDA 13.2, arches 8.9 and 12.0 | `1.0.0-dev (build 12636)`; patch hash checked before it is applied |
 | Router preset | Rendered by `install-router.sh` into a scratch `AI_HOME` | `models.ini` written, all referenced files present, four sections |
 | Model catalogue | Release-tree router on an alternate port | Four ids, all unloaded |
 | Recipe checks | `setup/verify.sh --load` against that router | Pass: router role, four ids, six weight hashes, both web services, readiness gate, one generation. The first run failed the generation step because a 16-token budget was consumed by reasoning; the budget is now 64 |
 | Other profiles on the new engine | One short turn each, plus an image turn for the vision profile | All answered; thinking separated from content |
-| Qwen4 context ladder | Six rungs, 200,704 to 524,288, each with a full-window prompt and follow-up turns | All passed: 3,300-4,728 tok/s prefill, 57-70 tok/s decode, 1,165 / 1,890 MiB free at 524,288 |
-| Engine comparison | Same 2,565-token prompt on both engines | Strata 1,329 tok/s prefill and 83.6 tok/s decode at 524K; llama.cpp 2,553 tok/s prefill and 54.9 tok/s decode at 262K |
-| Qwen4 vision | CPU encoder at 524,288 | Correct description of a real screenshot, 0 VRAM |
+| Qwen4 context ladder (UD-Q4_K_M) | Nine rungs, 262,144 to 753,664, each with a full-window prompt and follow-up turns | All passed: 2,879-4,653 tok/s prefill, 48-68 tok/s decode, 1,111 / 1,134 MiB free at 753,664; 786,432 fails the display card's reserve |
+| Engine comparison | Same 2,565-token prompt on both engines | Strata 1,329 tok/s prefill and 83.6 tok/s decode; llama.cpp 2,553 tok/s prefill and 54.9 tok/s decode, both far below their maximum contexts |
+| Qwen4 vision | CPU encoder | Correct description of a real screenshot, 0 VRAM |
 | Upstream links | One request per model repository | All resolve at the recorded revisions |
 
 Not run: a clean-machine execution of the recipe, the Podman install path,
