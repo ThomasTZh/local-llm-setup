@@ -12,9 +12,9 @@
       "revision": "a1614465cfa35d04d3e8575d713fa779662b5eab",
       "nativeContext": 262144
     },
-    "inkling-2-mini": {
-      "repository": "unsloth/Inkling-2-Mini-GGUF",
-      "revision": "45fd08764f2b0bf16b03a5483a80e5c7aaec8772",
+    "qwen4-35b-a3b": {
+      "repository": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
       "nativeContext": 1048576
     }
   },
@@ -278,62 +278,39 @@
         "matlabTaskQualification": false
       }
     },
-    "inkling2-mini": {
-      "source": "inkling-2-mini",
-      "modelFile": "Inkling-2-Mini-UD-IQ4_XS.gguf",
-      "alias": "inkling2-mini-iq4-xs",
-      "displayName": "Inkling-2-Mini UD-IQ4_XS \u00b7 Vision",
-      "context": 196608,
+    "qwen4-standby": {
+      "source": "qwen4-35b-a3b",
+      "modelFile": "qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+      "alias": "qwen4-35b-a3b-standby",
+      "displayName": "Qwen4-35B-A3B \u00b7 standby \u00b7 slow",
+      "context": 131072,
       "cacheK": "q8_0",
       "cacheV": "q8_0",
-      "tensorSplit": "10,38",
+      "tensorSplit": "1,1",
       "mtp": false,
-      "mmprojFile": "mmproj-Inkling-2-Mini-F16.gguf",
+      "mmprojFile": "mmproj-Qwen4-35B-A3B-F16.gguf",
       "input": [
         "text",
         "image"
       ],
-      "sampling": {
-        "temperature": 1.0,
-        "topP": 1.0,
-        "topK": 0,
-        "minP": 0.0
-      },
       "reasoningEffort": "high",
       "thinkingLevels": [
         "off",
         "low",
-        "medium",
         "high",
         "xhigh"
       ],
       "qualified": false,
       "deploymentApproved": true,
+      "deploymentApproval": {
+        "basis": "Fallback path on llama.cpp at 131,072 tokens; the primary is the Strata-served profile at 524,288, documented under setup/strata/.",
+        "record": "verification/qwen4-context-ladder.md"
+      },
       "runtime": {
         "batchSize": 1024,
         "ubatchSize": 256,
         "threads": 7,
         "threadsBatch": 8
-      },
-      "mmprojDevice": "CUDA0",
-      "deploymentApproval": {
-        "basis": "Memory-stability ladder on llama.cpp 8d60873df plus mask-chunking patch 9327ad40; full-window rungs passed at 180224 and 196608, 200704 rejected below the 5060 Ti reserve, vision load and image turn verified at 196608",
-        "record": "verification/inkling-context-ladder.md",
-        "approvedAt": "2026-11-22T22:43:48+00:00",
-        "drafter": "unusable: dspark markov_w1 expects vocab 200058 but the file carries 201024; recorded in benchmarks/results/inkling-context/probes/drafter.log",
-        "note": "Raw per-rung receipts and probe logs stayed on the recorded machine."
-      },
-      "measurements": {
-        "loadSeconds": 28.2,
-        "fullWindowPromptTokens": 194613,
-        "prefillSeconds": 1751.0,
-        "prefillTokensPerSecond": 111.3,
-        "decodeTokensPerSecondAtFullWindow": 13.7,
-        "decodeTokensPerSecondAt16k": 21.2,
-        "freeMiBAfterLoadWithProjector": {
-          "rtx4080": 1510,
-          "rtx5060ti": 386
-        }
       }
     }
   },
@@ -341,12 +318,7 @@
     "cudaGraphs": false
   },
   "build": {
-    "revision": "8d60873dfb8619f2b5ed31adfbab07cccb40db5c",
-    "patch": {
-      "file": "patches/inkling2-mask-chunks-32752.patch",
-      "sha256": "9327ad4082c3a3b2c1800c12070448a1ab2dd3f0cf2bf1070635c5a96e833256",
-      "pullRequest": 32752,
-      "reason": "Stock attention-mask buffers reached 18.0 GiB at 180,224 tokens; the chunked build is 6.7 GiB, and 3.7 GiB at a 256-token micro-batch."
-    }
+    "revision": "a274a3948fa5c917d54a3f28fe8af74bca513688",
+    "note": "Upstream llama.cpp with qwen4 support (PR #33626, commit 74e7f4465). No patch applied."
   }
 }

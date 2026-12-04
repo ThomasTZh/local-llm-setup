@@ -119,22 +119,68 @@
           }
         },
         {
-          "id": "inkling2-mini-iq4-xs",
-          "name": "Inkling-2-Mini UD-IQ4_XS · Vision · 192K",
+          "id": "qwen4-35b-a3b-standby",
+          "name": "Qwen4-35B-A3B · standby · slow · 128K",
           "reasoning": true,
           "input": [
             "text",
             "image"
           ],
-          "contextWindow": 196608,
-          "maxTokens": 196608,
+          "contextWindow": 131072,
+          "maxTokens": 131072,
           "thinkingLevelMap": {
             "off": "none",
             "low": "low",
-            "medium": "medium",
             "high": "high",
             "xhigh": "xhigh",
             "minimal": null,
+            "medium": null,
+            "max": null
+          },
+          "compat": {
+            "supportsStore": false,
+            "supportsDeveloperRole": false,
+            "supportsReasoningEffort": false,
+            "supportsUsageInStreaming": true,
+            "supportsStrictMode": false,
+            "maxTokensField": "max_tokens",
+            "thinkingFormat": "chat-template",
+            "chatTemplateKwargs": {
+              "enable_thinking": {
+                "$var": "thinking.enabled"
+              },
+              "reasoning_effort": {
+                "$var": "thinking.effort",
+                "omitWhenOff": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    "strata": {
+      "name": "Strata · Qwen4-35B-A3B · 8090",
+      "baseUrl": "http://127.0.0.1:8090/v1",
+      "api": "openai-completions",
+      "apiKey": "local-strata",
+      "models": [
+        {
+          "id": "qwen4-35b-a3b-iq4-xs",
+          "name": "Qwen4-35B-A3B UD-IQ4_XS · Strata · 512K",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 524288,
+          "maxTokens": 524288,
+          "thinkingLevelMap": {
+            "off": "none",
+            "low": "low",
+            "high": "high",
+            "xhigh": "xhigh",
+            "minimal": null,
+            "medium": null,
             "max": null
           },
           "compat": {

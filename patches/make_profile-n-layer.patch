@@ -1,0 +1,21 @@
+--- build/patches/qwen4/make_profile.py.orig	2026-12-04 17:18:56.137351432 +0000
++++ src/strata/terminal/tools/make_profile.py	2026-12-04 17:19:00.028573402 +0000
+@@ -98,6 +98,7 @@
+ 
+ 
+ def main():
++    global N_LAYER
+     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+     ap.add_argument("traces", nargs="*", help="routing traces from --dump-routing")
+     ap.add_argument("--base", default=str(ROOT / "data" / "expert-profile.bin"), help="ranking to keep first")
+@@ -107,7 +108,10 @@
+                          "base that already ranks every pair, where --base alone cannot change the order")
+     ap.add_argument("--out", default=str(ROOT / "data" / "expert-profile.bin"))
+     ap.add_argument("--n-expert", type=int, default=N_EXPERT, help="experts per layer (default 512)")
++    # The shipped tool hardcodes flash_next's 48 layers; a Qwen4-35B-A3B profile is 40.
++    ap.add_argument("--n-layer", type=int, default=N_LAYER, help="layers in the model (default 48)")
+     a = ap.parse_args()
++    N_LAYER = a.n_layer
+ 
+     ne = a.n_expert
+     freq = defaultdict(int)

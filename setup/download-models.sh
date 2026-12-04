@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fetch the six pinned model files and the Gemma chat template, then verify every
-# hash. About 51 GB of downloads.
+# hash. About 52 GB of downloads.
 set -euo pipefail
 
 AI_HOME="${AI_HOME:-$HOME/local-llm-setup}"
@@ -13,8 +13,8 @@ GEMMA_REPO="llmfan46/gemma-4-31B-it-qat-q4_0-uncensored-heretic-GGUF"
 GEMMA_REV="053a14eaa2fb22e77f139d1adc5cb31960348765"
 TEMPLATE_REPO="google/gemma-4-31B-it"
 TEMPLATE_REV="842da3794eaa0b77d5f08bae87a17459d91ff475"
-INKLING_REPO="unsloth/Inkling-2-Mini-GGUF"
-INKLING_REV="45fd08764f2b0bf16b03a5483a80e5c7aaec8772"
+QWEN4_REPO="unsloth/Qwen4-35B-A3B-GGUF"
+QWEN4_REV="85a51187d937d87d799be9a10fa30732ee31432c"
 
 if ! command -v hf >/dev/null; then
   echo "the hf CLI is missing: pipx install huggingface_hub" >&2
@@ -32,14 +32,14 @@ hf download "$GEMMA_REPO" --revision "$GEMMA_REV" \
   --include "*Q4_0.gguf" \
   --local-dir "$MODELS"
 
-# The mainline llama.cpp layout lives under Mainline_Support/ with a .gguf_file
-# suffix; rename it to the name the router preset expects.
-hf download "$INKLING_REPO" --revision "$INKLING_REV" \
-  --include "Mainline_Support/Inkling-2-Mini-UD-IQ4_XS.gguf_file" "mmproj-F16.gguf" \
+# Qwen4 ships as two shards under a subdirectory; both stay under models/qwen4/
+# so the split naming survives, and the projector is renamed to the preset's name.
+hf download "$QWEN4_REPO" --revision "$QWEN4_REV" \
+  --include "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf" \
+            "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf" \
+            "MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf" "mmproj-F16.gguf" \
   --local-dir "$MODELS"
-mv -f "$MODELS/Mainline_Support/Inkling-2-Mini-UD-IQ4_XS.gguf_file" "$MODELS/Inkling-2-Mini-UD-IQ4_XS.gguf"
-mv -f "$MODELS/mmproj-F16.gguf" "$MODELS/mmproj-Inkling-2-Mini-F16.gguf"
-rmdir "$MODELS/Mainline_Support" 2>/dev/null || true
+mv -f "$MODELS/mmproj-F16.gguf" "$MODELS/mmproj-Qwen4-35B-A3B-F16.gguf"
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -52,12 +52,14 @@ cat > "$MODELS/SHA256SUMS" <<'SUMS'
 46a360c2cdde61b044c0ec188aaca9127689ab0e2418e870de6127e47345ac2c  Swift-1.5-Qwen3.8-27B-Q4_K_S.gguf
 daa1116c9422fa390cc8688495da0e91781f92841dfc3b31a378ff252571745a  mmproj-Swift-1.5-Qwen3.8-27B-F16.gguf
 b51c17e9011abaf08158f9534be1b21f0cde4999a4a064c8d5286f4e2b2c37fa  gemma-4-31B-it-qat-q4_0-uncensored-heretic-Q4_0.gguf
-374970bf6f151fc50da49419751c3e77b82e373a3b9445ded617bd386cd12163  Inkling-2-Mini-UD-IQ4_XS.gguf
-3bff75ffeb2d6e0371ba7bd42e30d26a7d98aea681fa44b03b5a20891cfa2c5f  mmproj-Inkling-2-Mini-F16.gguf
+513d029c8c267ee07c9d6742dd9958629bb73d4046604524ce3a6734b813120c  qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
+419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4  qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf
+397b01d27efe1fc0f3f53bafb33f9d4f065cb1c22d7e4b5d042823e03b571f89  qwen4/mtp-Qwen4-35B-A3B-Q8_0.gguf
+3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6  mmproj-Qwen4-35B-A3B-F16.gguf
 SUMS
 
 echo
-echo "verifying weights (about 51 GB of reads)"
+echo "verifying weights (about 52 GB of reads)"
 ( cd "$MODELS" && sha256sum -c SHA256SUMS )
 
 echo "verifying the chat template"

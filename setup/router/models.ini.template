@@ -85,25 +85,22 @@ mmproj-offload = 1
 mmproj-device = CUDA1
 load-on-startup = false
 
-# 24 physical layers, of which 6-17 run three times per token. A 1:1 split puts
-# every weight layer on CUDA0; 10,38 places 10 of the 24 on the first card.
-[inkling2-mini-iq4-xs]
-model = @AI_HOME@/models/Inkling-2-Mini-UD-IQ4_XS.gguf
-ctx-size = 196608
+# Qwen4 on llama.cpp is the fallback path. It is slower to fill and its cache
+# needs the display card's reserve above 262,144 tokens, so it is deployed at 128K.
+[qwen4-35b-a3b-standby]
+model = @AI_HOME@/models/qwen4/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
+ctx-size = 131072
 cache-type-k = q8_0
 cache-type-v = q8_0
-tensor-split = 10,38
+tensor-split = 1,1
 batch-size = 1024
 ubatch-size = 256
 threads = 7
 threads-batch = 8
+lazy-mode = auto
 reasoning-effort = high
-temperature = 1.0
-top-p = 1.0
-top-k = 0
-min-p = 0.0
 spec-type = none
-mmproj = @AI_HOME@/models/mmproj-Inkling-2-Mini-F16.gguf
+mmproj = @AI_HOME@/models/mmproj-Qwen4-35B-A3B-F16.gguf
 mmproj-offload = 1
-mmproj-device = CUDA0
+mmproj-device = CUDA1
 load-on-startup = false

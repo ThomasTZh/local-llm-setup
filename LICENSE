@@ -36,8 +36,8 @@ This licence covers only the original files of this repository:
 
 It does not cover:
 
-- patches/inkling2-mask-chunks-32752.patch, which is a change to llama.cpp
-  authored upstream and distributed under llama.cpp's MIT licence; see
-  THIRD_PARTY.md.
+- patches/iq_pack-rec-none.patch and patches/make_profile-n-layer.patch, which
+  change Strata's Python tools authored upstream and distributed under Strata's MIT
+  licence; see THIRD_PARTY.md.
 - Any third-party code, model weights, container images, or toolchains fetched
   during installation. Each keeps its own licence; see THIRD_PARTY.md.

@@ -22,16 +22,18 @@ a written record instead of from a running machine.
 ## Features
 
 - **Text and vision inference:** a llama.cpp [1] router on `127.0.0.1:8080`
-  holds four profiles and loads one at a time.
-- **Long context on 30 GB:** 217,088 tokens for text, 180,224 for the first
-  vision profile, and 196,608 for the second, using Q8_0 or Q5_1 caches and
-  explicit layer splits.
-- **A second model family:** Inkling-2-Mini at 196,608 tokens [10][11], which
-  needs a newer engine plus one small patch [12] and answers more slowly than the
-  others; its measured limits are in
-  [`verification/inkling-context-ladder.md`](verification/inkling-context-ladder.md).
-- **Zero idle VRAM:** nothing is preloaded; `GET /v1/models` lists four ids and
-  a request loads only the model it names.
+  holds four profiles and loads one at a time, and a second engine serves the long-context model.
+- **Long context on 30 GB:** 217,088 tokens for text and 180,224 for vision on the
+  router, and **524,288 tokens** for Qwen4-35B-A3B on a second engine, Strata, with an
+  int8 cache.
+- **A second model family, served two ways:** Qwen4-35B-A3B [10][11] runs at
+  524,288 tokens on Strata [12] and at 131,072 on llama.cpp as a labelled standby.
+  Measured limits and the comparison are in
+  [`verification/qwen4-context-ladder.md`](verification/qwen4-context-ladder.md);
+  the Strata recipe is under [`setup/strata/`](setup/strata/README.md).
+- **Zero idle VRAM on the router:** nothing is preloaded; `GET /v1/models` lists
+  four ids and a request loads only the model it names. Strata loads its model when
+  it starts and is launched on demand.
 - **Private search and crawl:** SearXNG [7] on `8888` and Crawl4AI [8] on
   `11235`, both in rootless Podman containers, exposed as three tools
   (`web_search`, `web_fetch`, `web_crawl`); service start waits for host network
@@ -49,17 +51,20 @@ a written record instead of from a running machine.
 
 - **Not for one 16 GB card.** The catalogue assumes roughly 30 GB across two
   cards; one 16 GB card cannot hold the default profile, and one 24 GB card
-  would need a shorter context. The Inkling profile is the tightest of the four
-  and sets that ceiling.
-- **A slow way to read a long document.** Filling a full 196,608-token window
-  takes about half an hour and then answers at around 14 tokens per second.
-  Speed at short context is roughly 21 tokens per second.
+  would need a shorter context. The Qwen4 profile on Strata is the tightest and
+  sets that ceiling.
+- **Two engines, one at a time.** Strata holds about 24 GB for as long as it runs,
+  so it and the router cannot both serve models; the same applies to photo editing
+  while it is loaded.
+- **A standby that is genuinely slower.** The llama.cpp Qwen4 entry tops out at
+  131,072 tokens here and halves the prefill speed of the Strata path. It exists so
+  a broken fork cannot strand the model, not for daily use.
 - **Not a multi-user service.** Every service binds to loopback except the
   second DSH preset on `3081`. One model is resident at a time, and a request
   that switches profiles waits for the load.
-- **Speed numbers cover one profile.** Prefill and decode were measured for
-  Inkling only, and answer quality at long context was not measured for any
-  profile. There are no accuracy benchmarks here.
+- **Speed numbers cover one model.** Prefill and decode were measured for Qwen4 on
+  both engines; the other profiles have no measured speeds here, and answer quality
+  at long context was not measured for any of them.
 - **Some checks could not run.** GPU memory in use, PCIe topology, and
   peer-access tests need NVIDIA device nodes that the recording shell did not
   have; the 16 GB figures are the rated capacity of each card.
@@ -80,8 +85,8 @@ a written record instead of from a running machine.
 | Operating system | Nobara 44 (Fedora-based KDE), kernel 7.3.4, x86_64 |
 | Language/compiler | `g++` and CMake for the llama.cpp build; CUDA toolkit 13.2 (`nvcc` V13.2.51); Python 3.13 for the image stack |
 | Hardware | Intel i5-12600K, 10 cores and 16 threads, 31 GiB RAM; RTX 4080 16 GB (Ada, compute 8.9) and RTX 5060 Ti 16 GB (Blackwell, compute 12.0), no NVLink; NVIDIA 620.70.06 open kernel module |
-| Libraries | llama.cpp `1.0.0-dev` build 12636 at commit `8d60873df` plus one patch [12], PyTorch 2.13.0+cu130, ComfyUI 0.37.0, ComfyUI-GGUF `373048b` |
-| Input | None. The recipe downloads about 51 GB of weights and verifies six SHA-256 values |
+| Libraries | llama.cpp `1.1.1-dev` build 12992 at commit `a274a3948`; Strata `qwen4-opt` `a8f45982` [12]; CUDA 13.2; PyTorch 2.13.0+cu130; ComfyUI 0.37.0; ComfyUI-GGUF `373048b` |
+| Input | None. The recipe downloads about 52 GB of weights and verifies seven SHA-256 values |
 
 ## Install and run
 
@@ -97,7 +102,7 @@ bash setup/preflight.sh
 # 1. build llama.cpp at the pinned commit, apply the mask patch, compile
 bash setup/build-llama.sh
 
-# 2. fetch about 51 GB of weights and verify six SHA-256 values
+# 2. fetch about 52 GB of weights and verify seven SHA-256 values
 bash setup/download-models.sh
 
 # 3. render the router preset and start it on 127.0.0.1:8080
@@ -119,7 +124,7 @@ bash launchers/install-launcher.sh          # menu entry for the router
 
 Expected output: `GET /v1/models` lists four ids with nothing loaded;
 `verify.sh` reports the router, the four model ids, both web services when
-installed, and six matching weight hashes; `verify.sh --load` returns a short
+installed, and seven matching weight hashes; `verify.sh --load` returns a short
 reply. The launcher installs a menu entry that starts the same router and stops
 it with Ctrl+C; see [`launchers/README.md`](launchers/README.md). Requirements,
 per-card tuning, and the exact unexecuted steps are in
@@ -139,11 +144,13 @@ per-card tuning, and the exact unexecuted steps are in
 | Container record | `web-stack/images.json` | SearXNG and Crawl4AI versions and tags; digests omitted | Original |
 | Image stack record | `image-gen/manifest.json` | ComfyUI revisions and asset hashes | Original |
 | Verification records | `verification/` | What was checked, how, and what was not | Original |
-| Mask patch | `patches/inkling2-mask-chunks-32752.patch` | The one upstream change, as a diff against the pinned revision | Modified third-party |
-| llama.cpp | — | Build 12636, commit `8d60873df`; MIT [1] | Third-party |
+| Tool patches | `patches/` | Two small fixes so the Strata conversion tools run, as diffs against the pinned fork | Modified third-party |
+| Strata recipe | `setup/strata/` | Build flags that work, the three conversions, the server config, the measurements | Original |
+| llama.cpp | — | Build 12992, commit `a274a3948`; MIT [1] | Third-party |
 | Swift 1.5 Qwen3.8-27B | — | Revision `a1614465`, Q4_K_S weights plus F16 projector [2] | Third-party |
 | Gemma-4-31B QAT Q4_0 | — | Revision `053a14ea` [3], with the canonical chat template from `google/gemma-4-31B-it` [4] | Third-party |
-| Inkling-2-Mini | — | Revision `45fd0876`, UD-IQ4_XS weights plus F16 projector [10], converted from the original checkpoint [11] | Third-party |
+| Qwen4-35B-A3B | — | Revision `85a51187`, UD-IQ4_XS shards, MTP sidecar and F16 projector [10], converted from the original checkpoint [11] | Third-party |
+| Strata and its `qwen4-opt` fork | — | Engine `a8f45982`; MIT [12] | Third-party |
 | Sakura Qwen Image 2.1 Turbo | — | Revision `583e2bf9`, Qwen Research Licence [5] | Third-party |
 | ComfyUI and ComfyUI-GGUF | — | 0.37.0 and `373048b`; GPL-3.0 and Apache-2.0 [6] | Third-party |
 | SearXNG | — | 2026.9.25; AGPL-3.0 [7] | Third-party |
@@ -158,17 +165,15 @@ their own licences. Full attribution and reconstruction steps are in
 
 | Check | Conditions | Result |
 | --- | --- | --- |
-| Weight integrity | Five weight files on disk against [`models/manifest.json`](models/manifest.json), plus the chat template | 5/5 weights match; prefixes `46a360c2…`, `daa1116c…`, `b51c17e9…`, `374970bf…`, `3bff75ff…`; template `ae53464b…` matches |
+| Weight integrity | Seven weight files on disk against [`models/manifest.json`](models/manifest.json), plus the chat template | 7/7 match; prefixes `46a360c2…`, `daa1116c…`, `b51c17e9…`, `513d029c…`, `419b9385…`, `397b01d2…`, `3805de49…`; template `ae53464b…` matches |
 | Engine build | Pinned commit plus the mask patch, CUDA 13.2, arches 8.9 and 12.0 | `1.0.0-dev (build 12636)`; patch hash checked before it is applied |
 | Router preset | Rendered by `install-router.sh` into a scratch `AI_HOME` | `models.ini` written, all referenced files present, four sections |
 | Model catalogue | Release-tree router on an alternate port | Four ids, all unloaded |
 | Recipe checks | `setup/verify.sh --load` against that router | Pass: router role, four ids, six weight hashes, both web services, readiness gate, one generation. The first run failed the generation step because a 16-token budget was consumed by reasoning; the budget is now 64 |
-| Inkling ceiling | Load probes from 262,144 down, then a full-window soak | 196,608 is the highest that loads; 200,704 leaves 244 MiB and is rejected; 208K and above run out of memory |
-| Inkling full window | 194,613 tokens, Q8_0 caches, `10,38`, micro-batch 256 | Prefill 1,751 s (111 tok/s at depth), decode 13.7 tok/s, three turns, no allocation errors |
-| Inkling at 176K | 178,214 tokens, same settings | Prefill 1,533 s (117 tok/s), decode 14.8 tok/s |
-| Inkling vision | Image turn at 196,608 with the projector on the first card | Correct description of a real screenshot; 1,306 prompt tokens including the image |
 | Other profiles on the new engine | One short turn each, plus an image turn for the vision profile | All answered; thinking separated from content |
-| Speculative drafter | Inkling's published drafter file | Does not load: the file carries a padded vocabulary the engine does not expect. Deployed with `spec-type = none` |
+| Qwen4 context ladder | Six rungs, 200,704 to 524,288, each with a full-window prompt and follow-up turns | All passed: 3,300-4,728 tok/s prefill, 57-70 tok/s decode, 1,165 / 1,890 MiB free at 524,288 |
+| Engine comparison | Same 2,565-token prompt on both engines | Strata 1,329 tok/s prefill and 83.6 tok/s decode at 524K; llama.cpp 2,553 tok/s prefill and 54.9 tok/s decode at 262K |
+| Qwen4 vision | CPU encoder at 524,288 | Correct description of a real screenshot, 0 VRAM |
 | Upstream links | One request per model repository | All resolve at the recorded revisions |
 
 Not run: a clean-machine execution of the recipe, the Podman install path,
@@ -177,11 +182,10 @@ exercised.
 
 ## Acknowledgements
 
-- The llama.cpp [1] authors for the engine, including the mask-chunking change
-  published as a patch here [12], and the model publishers [2][3][4][10][11] for
-  weights and chat templates.
-- Thinking Machines Lab published Inkling-2-Mini; Unsloth published the GGUF
-  conversion this recipe fetches [10][11].
+- The llama.cpp [1] authors for the engine, and the model publishers [2][3][4][10][11]
+  for weights and chat templates.
+- Qwen published Qwen4-35B-A3B; Unsloth published the GGUF conversion this recipe
+  fetches [10][11]; Strata and its fork provide the second engine [12].
 - Sakura Qwen Image 2.1 Turbo [5] builds on Qwen-Image-2.1-Turbo [9]; both are
   used under the Qwen Research Licence.
 - The ComfyUI and ComfyUI-GGUF maintainers [6], SearXNG [7], and Crawl4AI [8]
@@ -191,7 +195,7 @@ exercised.
 
 ## References
 
-1. ggml-org. *llama.cpp*, commit `8d60873dfb8619f2b5ed31adfbab07cccb40db5c`, MIT Licence. <https://github.com/ggml-org/llama.cpp/commit/8d60873dfb8619f2b5ed31adfbab07cccb40db5c>
+1. ggml-org. *llama.cpp*, commit `a274a3948fa5c917d54a3f28fe8af74bca513688`, MIT Licence. <https://github.com/ggml-org/llama.cpp/commit/a274a3948fa5c917d54a3f28fe8af74bca513688>
 2. ukisai. *Swift-1.5-Qwen3.8-27B-GGUF*, revision `a1614465cfa35d04d3e8575d713fa779662b5eab`; licence as stated on the model card. <https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-27B-GGUF/tree/a1614465cfa35d04d3e8575d713fa779662b5eab>
 3. llmfan46. *gemma-4-31B-it-qat-q4_0-uncensored-heretic-GGUF*, revision `053a14eaa2fb22e77f139d1adc5cb31960348765`, Apache-2.0. <https://huggingface.co/llmfan46/gemma-4-31B-it-qat-q4_0-uncensored-heretic-GGUF/tree/053a14eaa2fb22e77f139d1adc5cb31960348765>
 4. Google. *gemma-4-31B-it*, revision `842da3794eaa0b77d5f08bae87a17459d91ff475`, `chat_template.jinja`. <https://huggingface.co/google/gemma-4-31B-it/tree/842da3794eaa0b77d5f08bae87a17459d91ff475>
@@ -200,17 +204,16 @@ exercised.
 7. SearXNG. *SearXNG* 2026.9.25, AGPL-3.0; container `ghcr.io/searxng/searxng`. <https://github.com/searxng/searxng/pkgs/container/searxng>
 8. UncleCode. *Crawl4AI* 0.9.4, Apache-2.0; image `docker.io/unclecode/crawl4ai`. <https://hub.docker.com/r/unclecode/crawl4ai/tags?name=0.9.4>
 9. Qwen. *Qwen-Image-2.1-Turbo*, base model for [5]. <https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo>
-10. Unsloth. *Inkling-2-Mini-GGUF*, revision `45fd08764f2b0bf16b03a5483a80e5c7aaec8772`, Apache-2.0. <https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/tree/45fd08764f2b0bf16b03a5483a80e5c7aaec8772>
-11. Thinking Machines Lab. *Inkling-2-Mini*, Apache-2.0. <https://huggingface.co/thinkingmachines/Inkling-2-Mini>
-12. ggml-org. *llama.cpp pull request 32752*, "Inkling 2: build mask in chunks", MIT Licence. <https://github.com/ggml-org/llama.cpp/pull/32752>
+10. Unsloth. *Qwen4-35B-A3B-GGUF*, revision `85a51187d937d87d799be9a10fa30732ee31432c`, Apache-2.0. <https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/85a51187d937d87d799be9a10fa30732ee31432c>
+11. Qwen. *Qwen4-35B-A3B*, Apache-2.0. <https://huggingface.co/Qwen/Qwen4-35B-A3B>
+12. Niko1221. *Strata*, MIT, <https://github.com/Niko1221/Strata>; the `qwen4-opt` fork at <https://github.com/alesha-pro/Strata>, commit `a8f45982ba0c63d767e16536334919e94bac1e0b`.
 
 ## Licenses
 
 - **Original files:** MIT, see [`LICENSE`](LICENSE), which lists every path it
   covers. This repository grants no rights over third-party material.
-- **The patch:** `patches/inkling2-mask-chunks-32752.patch` changes llama.cpp,
-  which is MIT licensed; the change is authored upstream and is attributed in
-  [`THIRD_PARTY.md`](THIRD_PARTY.md).
+- **The patches:** the two files under `patches/` change Strata's Python tools,
+  which are MIT licensed; they are attributed in [`THIRD_PARTY.md`](THIRD_PARTY.md).
 - **Third-party components:** not redistributed here. Each keeps its upstream
   licence: llama.cpp MIT [1], ComfyUI GPL-3.0 [6], ComfyUI-GGUF Apache-2.0 [6],
   SearXNG AGPL-3.0 [7], Crawl4AI Apache-2.0 [8], and the model weights under the

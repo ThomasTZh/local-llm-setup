@@ -1,0 +1,20 @@
+--- build/patches/qwen4/iq_pack.py.orig	2026-12-04 17:03:08.655684227 +0000
++++ src/strata/terminal/tools/iq_pack.py	2026-12-04 17:07:27.756421623 +0000
+@@ -419,7 +419,16 @@
+                 return 1
+             for name, shape, kind, data, dst_bytes, rec in parts:
+                 ne0, ne1 = int(shape[0]), int(shape[1])
+-                rec = {"name": name, "shard": p.name, **rec, "source_tensor": src_name, "source_sha256": src_sha}
++                # A pure byte slice carries no conversion record; the index still
++                # needs a method label, so name it instead of spreading None.
++                rec = {"name": name, "shard": p.name,
++                       **({"method": "slice"} if rec is None else rec),
++                       "source_tensor": src_name, "source_sha256": src_sha}
++                # The summary below reads these three fields from every record;
++                # a byte-exact slice has no conversion and no rounding error.
++                rec.setdefault("dst_type", "")
++                rec.setdefault("exact", True)
++                rec.setdefault("max_abs_err", 0.0)
+                 records.append(rec)
+                 if "--compat-bf16" in rec["method"]:
+                     converted.append({"name": name, "source_type": t.type_name, "bytes": len(data)})
