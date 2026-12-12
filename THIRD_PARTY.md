@@ -45,8 +45,6 @@ The engine itself is built from that same commit; its build flags are in
 | Component | Project | Revision | Licence |
 | --- | --- | --- | --- |
 | Swift 1.5 Qwen3.8-27B | [ukisai/Swift-1.5-Qwen3.8-27B-GGUF](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-27B-GGUF) | `a1614465cfa35d04d3e8575d713fa779662b5eab` | as stated on the model card |
-| Gemma-4-31B QAT Q4_0 | [llmfan46/gemma-4-31B-it-qat-q4_0-uncensored-heretic-GGUF](https://huggingface.co/llmfan46/gemma-4-31B-it-qat-q4_0-uncensored-heretic-GGUF) | `053a14eaa2fb22e77f139d1adc5cb31960348765` | Apache-2.0 |
-| Gemma chat template | [google/gemma-4-31B-it](https://huggingface.co/google/gemma-4-31B-it) | `842da3794eaa0b77d5f08bae87a17459d91ff475` | as stated on the model card |
 | Qwen4-35B-A3B (GGUF) | [unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) | `85a51187d937d87d799be9a10fa30732ee31432c` | Apache-2.0 |
 | Qwen4-35B-A3B (source) | [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) | upstream of the GGUF conversion | Apache-2.0 |
 | Sakura Qwen Image 2.1 Turbo | [webmp3/Sakura-Qwen-Image-2.1-Turbo-Uncensored-GGUF](https://huggingface.co/webmp3/Sakura-Qwen-Image-2.1-Turbo-Uncensored-GGUF) | `583e2bf9` at download time; the hub history has since moved | Qwen Research Licence |

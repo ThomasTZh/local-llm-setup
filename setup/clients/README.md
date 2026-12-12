@@ -6,16 +6,15 @@ any client that accepts a base URL and a model id will work.
 | Endpoint | Base URL | Notes |
 |---|---|---|
 | Router | `http://127.0.0.1:8080/v1` | Model ids from `GET /v1/models`; the API key is not checked, any string works |
-| Strata | `http://127.0.0.1:8090/v1` | Qwen4 at 524,288 tokens; see [`../strata/README.md`](../strata/README.md) |
+| Strata | `http://127.0.0.1:8090/v1` | Qwen4 at 458,752 tokens; see [`../strata/README.md`](../strata/README.md) |
 
 Model ids on the router are the section names in `setup/router/models.ini`:
 
 - `swift-1.5-qwen3.8-27b-q4-k-s` for text, 217,088 tokens of context
 - `swift-1.5-qwen3.8-27b-q4-k-s-vision` for images, 180,224 tokens
-- `gemma-4-31b-it-qat-q4-0-uncensored-heretic-q4-0` for the short-context second opinion, 65,536 tokens
 
 Qwen4 runs on a second local endpoint, Strata at `http://127.0.0.1:8090/v1`, where it
-holds 753,664 tokens. See [`../strata/README.md`](../strata/README.md).
+holds 458,752 tokens. See [`../strata/README.md`](../strata/README.md).
 
 ## Pi
 

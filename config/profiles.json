@@ -2,11 +2,6 @@
   "schemaVersion": 2,
   "defaultProfile": "q4-s",
   "sources": {
-    "gemma-4-31b-qat-q4-0-heretic": {
-      "repository": "llmfan46/gemma-4-31B-it-qat-q4_0-uncensored-heretic-GGUF",
-      "revision": "053a14eaa2fb22e77f139d1adc5cb31960348765",
-      "nativeContext": 262144
-    },
     "swift-1.5-qwen3.8-27b": {
       "repository": "ukisai/Swift-1.5-Qwen3.8-27B-GGUF",
       "revision": "a1614465cfa35d04d3e8575d713fa779662b5eab",
@@ -19,15 +14,7 @@
       "note": "Weights for the Strata-served Qwen4 profile; no llama.cpp profile uses this source."
     }
   },
-  "chatTemplates": {
-    "gemma4Canonical": {
-      "repository": "google/gemma-4-31b-it",
-      "revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
-      "file": "chat_template.jinja",
-      "path": "config/gemma4-chat-template.jinja",
-      "sha256": "ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4"
-    }
-  },
+  "chatTemplates": {},
   "benchmarkOutputTokens": 16384,
   "interactiveOutputPolicy": {
     "llamaServerNPredict": -1,
@@ -49,26 +36,6 @@
     }
   ],
   "profiles": {
-    "gemma-q4": {
-      "source": "gemma-4-31b-qat-q4-0-heretic",
-      "chatTemplate": "gemma4Canonical",
-      "modelFile": "gemma-4-31B-it-qat-q4_0-uncensored-heretic-Q4_0.gguf",
-      "alias": "gemma-4-31b-it-qat-q4-0-uncensored-heretic-q4-0",
-      "displayName": "Gemma-4-31B QAT Q4_0 Uncensored Heretic",
-      "context": 65536,
-      "cacheK": "q8_0",
-      "cacheV": "q8_0",
-      "tensorSplit": "2,3",
-      "mtp": false,
-      "qualified": true,
-      "qualifiedAt": "2026-09-26T19:09:51.416593+01:00",
-      "runtime": {
-        "batchSize": 1024,
-        "ubatchSize": 256,
-        "threads": 7,
-        "threadsBatch": 8
-      }
-    },
     "q4-s": {
       "source": "swift-1.5-qwen3.8-27b",
       "modelFile": "Swift-1.5-Qwen3.8-27B-Q4_K_S.gguf",

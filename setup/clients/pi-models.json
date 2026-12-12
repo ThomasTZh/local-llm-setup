@@ -44,43 +44,6 @@
           }
         },
         {
-          "id": "gemma-4-31b-it-qat-q4-0-uncensored-heretic-q4-0",
-          "name": "Gemma-4-31B QAT Q4_0 Uncensored Heretic · 64K",
-          "reasoning": true,
-          "input": [
-            "text"
-          ],
-          "contextWindow": 65536,
-          "maxTokens": 65536,
-          "thinkingLevelMap": {
-            "off": "none",
-            "low": "low",
-            "medium": "medium",
-            "xhigh": "xhigh",
-            "minimal": null,
-            "high": null,
-            "max": null
-          },
-          "compat": {
-            "supportsStore": false,
-            "supportsDeveloperRole": false,
-            "supportsReasoningEffort": false,
-            "supportsUsageInStreaming": true,
-            "supportsStrictMode": false,
-            "maxTokensField": "max_tokens",
-            "thinkingFormat": "chat-template",
-            "chatTemplateKwargs": {
-              "enable_thinking": {
-                "$var": "thinking.enabled"
-              },
-              "reasoning_effort": {
-                "$var": "thinking.effort",
-                "omitWhenOff": true
-              }
-            }
-          }
-        },
-        {
           "id": "swift-1.5-qwen3.8-27b-q4-k-s-vision",
           "name": "Swift 1.5 Qwen3.8-27B Q4_K_S · Vision · 176K",
           "reasoning": true,
@@ -128,14 +91,14 @@
       "models": [
         {
           "id": "qwen4-35b-a3b-iq4-xs",
-          "name": "Qwen4-35B-A3B UD-Q4_K_M · Strata · 736K",
+          "name": "Qwen4-35B-A3B UD-Q4_K_M · Strata · 448K",
           "reasoning": true,
           "input": [
             "text",
             "image"
           ],
-          "contextWindow": 753664,
-          "maxTokens": 753664,
+          "contextWindow": 458752,
+          "maxTokens": 458752,
           "thinkingLevelMap": {
             "off": "none",
             "low": "low",

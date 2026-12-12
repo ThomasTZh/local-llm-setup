@@ -56,10 +56,9 @@ bash setup/download-models.sh
 ```
 
 About 52 GB: the Swift 1.5 Qwen3.8-27B Q4_K_S weights, its F16 projector, the
-Gemma-4-31B QAT Q4_0 weights, the Qwen4-35B-A3B UD-Q4_K_M shards, its MTP sidecar
-and F16 projector, and Google's canonical Gemma chat template. Ends by verifying
-all seven SHA-256 values, so a truncated or corrupted download fails here rather
-than at load time.
+Qwen4-35B-A3B UD-Q4_K_M shards, its MTP sidecar and F16 projector. Ends by
+verifying all six SHA-256 values, so a truncated or corrupted download fails
+here rather than at load time.
 
 ## Step 3: render the router config and start it
 

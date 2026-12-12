@@ -18,10 +18,10 @@ if curl -sf -m 5 "$BASE/props" >/dev/null; then
   [ "$role" = "router" ] && ok "router answering on $BASE" || bad "service on $BASE is not a router (role=$role)"
   ids=$(curl -sf -m 5 "$BASE/v1/models" | python3 -c 'import json,sys; print("\n".join(m["id"] for m in json.load(sys.stdin)["data"]))')
   count=$(printf '%s\n' "$ids" | grep -c . || true)
-  if [ "$count" -eq 4 ]; then
-    ok "catalogue lists the expected four models"
+  if [ "$count" -eq 2 ]; then
+    ok "catalogue lists the expected two models"
   elif [ "$count" -ge 1 ]; then
-    ok "catalogue lists $count models (the recorded machine has 4)"
+    ok "catalogue lists $count models (the recorded machine has 2)"
   else
     bad "catalogue is empty"
   fi

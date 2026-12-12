@@ -36,20 +36,6 @@ presence-penalty = 0
 repeat-penalty = 1
 n-predict = -1
 
-[gemma-4-31b-it-qat-q4-0-uncensored-heretic-q4-0]
-model = @AI_HOME@/models/gemma-4-31B-it-qat-q4_0-uncensored-heretic-Q4_0.gguf
-ctx-size = 65536
-cache-type-k = q8_0
-cache-type-v = q8_0
-tensor-split = 2,3
-batch-size = 1024
-ubatch-size = 256
-threads = 7
-threads-batch = 8
-chat-template-file = @AI_HOME@/config/gemma4-chat-template.jinja
-spec-type = none
-load-on-startup = false
-
 [swift-1.5-qwen3.8-27b-q4-k-s]
 model = @AI_HOME@/models/Swift-1.5-Qwen3.8-27B-Q4_K_S.gguf
 ctx-size = 217088

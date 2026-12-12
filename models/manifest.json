@@ -19,17 +19,6 @@
       ]
     },
     {
-      "repository": "llmfan46/gemma-4-31B-it-qat-q4_0-uncensored-heretic-GGUF",
-      "revision": "053a14eaa2fb22e77f139d1adc5cb31960348765",
-      "files": [
-        {
-          "filename": "gemma-4-31B-it-qat-q4_0-uncensored-heretic-Q4_0.gguf",
-          "bytes": 17651005696,
-          "sha256": "b51c17e9011abaf08158f9534be1b21f0cde4999a4a064c8d5286f4e2b2c37fa"
-        }
-      ]
-    },
-    {
       "repository": "unsloth/Qwen4-35B-A3B-GGUF",
       "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
       "files": [
