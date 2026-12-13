@@ -1,7 +1,7 @@
 # Third-party components
 
 Nothing in this repository is copied from another project, with one deliberate
-exception: a patch that changes upstream code, kept as a diff. Weights, container
+exception: two patches that change upstream code, kept as diffs. Weights, container
 images, toolchains, and the client applications are fetched or installed by the
 reader and are never bundled here.
 
@@ -45,16 +45,17 @@ The engine itself is built from that same commit; its build flags are in
 | Component | Project | Revision | Licence |
 | --- | --- | --- | --- |
 | Swift 1.5 Qwen3.8-27B | [ukisai/Swift-1.5-Qwen3.8-27B-GGUF](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-27B-GGUF) | `a1614465cfa35d04d3e8575d713fa779662b5eab` | as stated on the model card |
-| Qwen4-35B-A3B (GGUF) | [unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) | `85a51187d937d87d799be9a10fa30732ee31432c` | Apache-2.0 |
-| Qwen4-35B-A3B (source) | [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) | upstream of the GGUF conversion | Apache-2.0 |
+| Qwen4-35B-A3B QUASAR Q6_K | [QUASAR-QAT/Qwen4-35B-A3B-GGUF](https://huggingface.co/QUASAR-QAT/Qwen4-35B-A3B-GGUF) | `main` at download time; file SHA-256 `2f3ee12f…` | Qwen4 base model licence; conversion as stated on the card |
+| Qwen4-35B-A3B Q8 engram | [strata-engine/Qwen4-35B-A3B-Strata](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata) | `main`; file SHA-256 `d40e5a44…` | Qwen4 base model licence |
+| Qwen4-35B-A3B MTP head and F16 projector | [unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) | projector `85a51187`; the 7 December MTP head on `main` | Apache-2.0 |
+| Qwen4-35B-A3B (source) | [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) | upstream of both conversions | Apache-2.0 |
 | Sakura Qwen Image 2.1 Turbo | [webmp3/Sakura-Qwen-Image-2.1-Turbo-Uncensored-GGUF](https://huggingface.co/webmp3/Sakura-Qwen-Image-2.1-Turbo-Uncensored-GGUF) | `583e2bf9` at download time; the hub history has since moved | Qwen Research Licence |
 | Qwen-Image-2.1-Turbo | [Qwen/Qwen-Image-2.1-Turbo](https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo) | base model | Qwen Research Licence |
 
-Qwen4 ships as two shards: 20.5 GB of weights and 11.5 GB of 20-billion-parameter
-engram table. Both are fetched and kept, because the llama.cpp path needs both while
-the Strata path reads the second shard as its `--ple-gguf` and derives a trunk view
-from the first. The same repository also ships an MTP sidecar, fetched for Strata's
-runtime pack.
+The Q6_K conversion is fetched as one main shard. Its engram table comes from the
+official Strata repository as a Q8_0 file, not from the QUASAR repository's second
+shard. The Unsloth repository supplies the projector and the updated MTP head; the
+head is converted locally into the engine's runtime pack. No Q4 weights are fetched.
 
 ## Unmodified upstream: runtimes and services
 
@@ -71,16 +72,17 @@ runtime pack.
 
 ## Clients, not distributed
 
-DSH and Pi are used as clients against the router's OpenAI-compatible endpoint.
-Neither is redistributed, and neither is required: any client that accepts a base
-URL and a model id works. The templates under `setup/clients/` are configuration
-examples written here, not upstream files.
+DSH and Pi are used as clients against the OpenAI-compatible endpoints. Neither is
+redistributed, and neither is required: any client that accepts a base URL and a
+model id works. The templates under `setup/clients/` are configuration examples
+written here, not upstream files.
 
 ## Removed from earlier versions of this record
 
+- **Qwen4 UD-Q4_K_M weights, PLE, trunk, pack, configs and the Q4 launcher path**
+  are retired. They were removed on 13 December 2026. The Q4 measurements remain
+  only as history in the local ledger; this release does not fetch or build them.
 - **Ollama** was part of the recorded deployment and appeared in an earlier version.
-  It is gone from the machine and from this repository; nothing here installs or
-  calls it.
+  It is gone from the machine and from this repository.
 - **Inkling-2-Mini** was served here for a few weeks and is retired. No script,
-  manifest, or catalogue entry in this repository uses it; the measurements it
-  produced are kept only in the local plan and ledger, not in this release.
+  manifest, or catalogue entry in this repository uses it.

@@ -8,10 +8,10 @@
       "nativeContext": 262144
     },
     "qwen4-35b-a3b": {
-      "repository": "unsloth/Qwen4-35B-A3B-GGUF",
-      "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+      "repository": "QUASAR-QAT/Qwen4-35B-A3B-GGUF",
+      "revision": "main",
       "nativeContext": 1048576,
-      "note": "Weights for the Strata-served Qwen4 profile; no llama.cpp profile uses this source."
+      "note": "Q6_K main shard for the Strata-served Qwen4 profile; the official Q8 engram table and Unsloth MTP/projector are recorded in models/manifest.json. No llama.cpp profile uses this source."
     }
   },
   "chatTemplates": {},

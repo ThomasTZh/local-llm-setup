@@ -1,14 +1,14 @@
 {
   "providers": {
     "llama-cpp": {
-      "name": "llama.cpp · local catalogue · dual GPU",
+      "name": "llama.cpp \u00b7 local catalogue \u00b7 dual GPU",
       "baseUrl": "http://127.0.0.1:8080/v1",
       "api": "openai-completions",
       "apiKey": "local-llama",
       "models": [
         {
           "id": "swift-1.5-qwen3.8-27b-q4-k-s",
-          "name": "Swift 1.5 Qwen3.8-27B Q4_K_S · 212K",
+          "name": "Swift 1.5 Qwen3.8-27B Q4_K_S \u00b7 212K",
           "reasoning": true,
           "input": [
             "text"
@@ -45,7 +45,7 @@
         },
         {
           "id": "swift-1.5-qwen3.8-27b-q4-k-s-vision",
-          "name": "Swift 1.5 Qwen3.8-27B Q4_K_S · Vision · 176K",
+          "name": "Swift 1.5 Qwen3.8-27B Q4_K_S \u00b7 Vision \u00b7 176K",
           "reasoning": true,
           "input": [
             "text",
@@ -84,21 +84,21 @@
       ]
     },
     "strata": {
-      "name": "Strata · Qwen4-35B-A3B · 8090",
+      "name": "Strata \u00b7 Qwen4-35B-A3B \u00b7 8090",
       "baseUrl": "http://127.0.0.1:8090/v1",
       "api": "openai-completions",
       "apiKey": "local-strata",
       "models": [
         {
-          "id": "qwen4-35b-a3b-iq4-xs",
-          "name": "Qwen4-35B-A3B UD-Q4_K_M · Strata · 448K",
+          "id": "qwen4-35b-a3b-q6k",
+          "name": "Qwen4-35B-A3B QUASAR Q6_K \u00b7 Strata \u00b7 128K",
           "reasoning": true,
           "input": [
             "text",
             "image"
           ],
-          "contextWindow": 458752,
-          "maxTokens": 458752,
+          "contextWindow": 131072,
+          "maxTokens": 131072,
           "thinkingLevelMap": {
             "off": "none",
             "low": "low",

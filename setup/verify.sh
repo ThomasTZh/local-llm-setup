@@ -5,11 +5,13 @@ set -uo pipefail
 AI_HOME="${AI_HOME:-$HOME/local-llm-setup}"
 PORT="${AI_PORT:-8080}"
 BASE="http://127.0.0.1:$PORT"
+STRATA="${STRATA_URL:-http://127.0.0.1:8090}"
 do_load=false
 [ "${1:-}" = "--load" ] && do_load=true
 
 fails=0
 ok()   { printf '  ok    %s\n' "$*"; }
+warn() { printf '  warn  %s\n' "$*"; }
 bad()  { printf '  FAIL  %s\n' "$*"; fails=$((fails + 1)); }
 
 echo "router"
@@ -28,6 +30,27 @@ if curl -sf -m 5 "$BASE/props" >/dev/null; then
   printf '%s\n' "$ids" | sed 's/^/        /'
 else
   bad "no router on $BASE; start setup/router/start-router.sh"
+fi
+
+echo "strata"
+if curl -sf -m 5 "$STRATA/health" >/dev/null; then
+  health=$(curl -sf -m 5 "$STRATA/health")
+  model=$(printf '%s' "$health" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("model",""))' 2>/dev/null)
+  ctx=$(printf '%s' "$health" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("max_context",""))' 2>/dev/null)
+  [ "$model" = "qwen4-35b-a3b-q6k" ] && ok "Strata serves qwen4-35b-a3b-q6k" || bad "Strata model is ${model:-unknown}, expected qwen4-35b-a3b-q6k"
+  [ "$ctx" = "131072" ] && ok "Strata context is 131,072" || bad "Strata context is ${ctx:-unknown}, expected 131072"
+  ids=$(curl -sf -m 5 "$STRATA/v1/models" | python3 -c 'import json,sys; print("\n".join(m["id"] for m in json.load(sys.stdin)["data"]))' 2>/dev/null)
+  printf '%s\n' "$ids" | grep -qx 'qwen4-35b-a3b-q6k' && ok "Strata catalogue lists qwen4-35b-a3b-q6k" || bad "Strata catalogue has no qwen4-35b-a3b-q6k"
+  printf '%s\n' "$ids" | grep -qx 'qwen4-35b-a3b-iq4-xs' && ok "legacy iq4-xs alias present" || warn "legacy iq4-xs alias absent"
+  if [ "$do_load" = true ]; then
+    answer=$(curl -s -m 300 "$STRATA/v1/chat/completions" \
+      -H 'Content-Type: application/json' \
+      -d '{"model":"qwen4-35b-a3b-q6k","messages":[{"role":"user","content":"Reply with the single word: ready"}],"max_tokens":64}' \
+      | python3 -c 'import json,sys; d=json.load(sys.stdin); print((d["choices"][0]["message"].get("content","") or "").strip())' 2>/dev/null)
+    [ -n "$answer" ] && ok "Q6 answered: $answer" || bad "no answer from Q6"
+  fi
+else
+  bad "no Strata on $STRATA; start the Q6 server"
 fi
 
 echo "weights"

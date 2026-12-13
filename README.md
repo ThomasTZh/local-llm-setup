@@ -24,14 +24,14 @@ a written record instead of from a running machine.
 - **Text and vision inference:** a llama.cpp [1] router on `127.0.0.1:8080`
   holds two profiles and loads one at a time, and a second engine serves the long-context model.
 - **Long context on 30 GB:** 217,088 tokens for text and 180,224 for vision on the
-  router, and **458,752 tokens** for Qwen4-35B-A3B on a second engine, Strata, with an
-  int8 cache. Qwen4 runs there only; llama.cpp was measured as its fallback but runs
-  out of display-card reserve above 262,144 tokens.
-- **A second model family, on a second engine:** Qwen4-35B-A3B [8][9] runs at
-  458,752 tokens on Strata [10] in UD-Q4_K_M. llama.cpp serves the other two
-  profiles only.
+  router, and **131,072 tokens** for Qwen4-35B-A3B QUASAR Q6_K on a second engine,
+  Strata, with an int8 cache. Qwen4 runs there only; llama.cpp was measured with the
+  older Q4 weights and runs out of display-card reserve above 262,144 tokens.
+- **A second model family, on a second engine:** Qwen4-35B-A3B QUASAR Q6_K
+  [8][9][11][12] runs at 131,072 tokens on Strata [10]. The official Q8 engram
+  table stays on NVMe. llama.cpp serves the other two profiles only.
   Measured limits and the comparison are in
-  [`verification/qwen4-context-ladder.md`](verification/qwen4-context-ladder.md);
+  [`verification/qwen4-q6k-128k.md`](verification/qwen4-q6k-128k.md);
   the Strata recipe is under [`setup/strata/`](setup/strata/README.md).
 - **Zero idle VRAM on the router:** nothing is preloaded; `GET /v1/models` lists
   two ids and a request loads only the model it names. Strata loads its model when
@@ -53,9 +53,9 @@ a written record instead of from a running machine.
 
 - **Not for one 16 GB card.** The catalogue assumes roughly 30 GB across two
   cards; one 16 GB card cannot hold the default profile, and one 24 GB card
-  would need a shorter context. The Qwen4 profile on Strata is the tightest and
+  would need a shorter context. The Q6_K profile on Strata is the tightest and
   sets that ceiling.
-- **Two engines, one at a time.** Strata holds about 24 GB for as long as it runs,
+- **Two engines, one at a time.** Strata holds about 30.6 GB for as long as it runs,
   so it and the router cannot both serve models; the same applies to photo editing
   while it is loaded.
 - **One Qwen4 engine, and it is a fork.** Strata is a single maintainer's branch with
@@ -64,12 +64,12 @@ a written record instead of from a running machine.
 - **Not a multi-user service.** Every service binds to loopback except the
   second DSH preset on `3081`. One model is resident at a time, and a request
   that switches profiles waits for the load.
-- **Speed numbers cover one model.** Prefill and decode were measured for Qwen4 on
-  both engines; the other profiles have no measured speeds here, and answer quality
-  at long context was not measured for any of them.
-- **Some checks could not run.** GPU memory in use, PCIe topology, and
-  peer-access tests need NVIDIA device nodes that the recording shell did not
-  have; the 16 GB figures are the rated capacity of each card.
+- **Speed numbers cover one model.** Prefill and decode were measured for Qwen4
+  Q6_K on the fork; the other profiles have no measured speeds here. The eight-task
+  quality suite was saturated, so it does not separate Q6 from the retired Q4.
+- **Some checks could not run.** PCIe topology and peer-access tests need NVIDIA
+  device nodes that the recording shell did not have. GPU memory in use was read
+  from `nvidia-smi` for this release.
 - **Not everything was executed.** A clean-machine run of the full sequence, the
   Podman install path, and starting ComfyUI were not run. The scripted recipe and
   its checks were run from a copy of this tree against the recorded build and
@@ -88,7 +88,7 @@ a written record instead of from a running machine.
 | Language/compiler | `g++` and CMake for the llama.cpp build; CUDA toolkit 13.2 (`nvcc` V13.2.51); Python 3.13 for the image stack |
 | Hardware | Intel i5-12600K, 10 cores and 16 threads, 31 GiB RAM; RTX 4080 16 GB (Ada, compute 8.9) and RTX 5060 Ti 16 GB (Blackwell, compute 12.0), no NVLink; NVIDIA 620.70.06 open kernel module |
 | Libraries | llama.cpp `1.1.1-dev` build 12992 at commit `a274a3948`; Strata `qwen4-opt` `a8f45982` [10]; CUDA 13.2; PyTorch 2.13.0+cu130; ComfyUI 0.37.0; ComfyUI-GGUF `373048b` |
-| Input | None. The recipe downloads about 52 GB of weights and verifies six SHA-256 values |
+| Input | None. The recipe downloads about 73 GB of weights and verifies six SHA-256 values |
 
 ## Install and run
 
@@ -104,7 +104,7 @@ bash setup/preflight.sh
 # 1. clone llama.cpp at the pinned commit and compile it
 bash setup/build-llama.sh
 
-# 2. fetch about 52 GB of weights and verify six SHA-256 values
+# 2. fetch about 73 GB of weights and verify six SHA-256 values
 bash setup/download-models.sh
 
 # 3. render the router preset and start it on 127.0.0.1:8080
@@ -125,8 +125,8 @@ bash launchers/install-launcher.sh          # menu entry for the router
 ```
 
 Expected output: `GET /v1/models` lists two ids with nothing loaded;
-`verify.sh` reports the router, the two model ids, both web services when
-installed, and six matching weight hashes; `verify.sh --load` returns a short
+`verify.sh` reports the router, the Strata Q6 endpoint, the two router ids,
+both web services when installed, and six matching weight hashes; `verify.sh --load` returns a short
 reply. The launcher installs a menu entry that starts the same router and stops
 it with Ctrl+C; see [`launchers/README.md`](launchers/README.md). Requirements,
 per-card tuning, and the exact unexecuted steps are in
@@ -150,7 +150,7 @@ per-card tuning, and the exact unexecuted steps are in
 | Strata recipe | `setup/strata/` | Build flags that work, the three conversions, the server config, the measurements | Original |
 | llama.cpp | — | Build 12992, commit `a274a3948`; MIT [1] | Third-party |
 | Swift 1.5 Qwen3.8-27B | — | Revision `a1614465`, Q4_K_S weights plus F16 projector [2] | Third-party |
-| Qwen4-35B-A3B | — | Revision `85a51187`, UD-Q4_K_M shards, MTP sidecar and F16 projector [8], converted from the original checkpoint [9] | Third-party |
+| Qwen4-35B-A3B QUASAR Q6_K | — | Main shard from QUASAR QAT [11], official Q8 engram table [12], Unsloth MTP head and projector [8], on the Qwen4 base [9] | Third-party |
 | Strata and its `qwen4-opt` fork | — | Engine `a8f45982`; MIT [10] | Third-party |
 | Sakura Qwen Image 2.1 Turbo | — | Revision `583e2bf9`, Qwen Research Licence [3] | Third-party |
 | ComfyUI and ComfyUI-GGUF | — | 0.37.0 and `373048b`; GPL-3.0 and Apache-2.0 [4] | Third-party |
@@ -166,31 +166,33 @@ their own licences. Full attribution and reconstruction steps are in
 
 | Check | Conditions | Result |
 | --- | --- | --- |
-| Weight integrity | Six weight files on disk against [`models/manifest.json`](models/manifest.json) | All match; prefixes `46a360c2…`, `daa1116c…`, `e726deb2…`, `419b9385…`, `397b01d2…`, `3805de49…` |
+| Weight integrity | Six weight files on disk against [`models/manifest.json`](models/manifest.json) | All match; prefixes `46a360c2…`, `daa1116c…`, `2f3ee12f…`, `09ee7bbe…`, `d40e5a44…`, `3805de49…` |
 | Engine build | Pinned commit `a274a3948`, no patch applied, CUDA 13.2, arches 8.9 and 12.0 | `b12992-a274a3948` reports from the running server; the recipe builds the same commit |
 | Router preset | Rendered by `install-router.sh` into a scratch `AI_HOME` | `models.ini` written, all referenced files present, three sections |
 | Model catalogue | Release-tree router on an alternate port | Two ids, all unloaded |
 | Recipe checks | `setup/verify.sh --load` against that router | Pass: router role, two ids, six weight hashes, both web services, readiness gate, one generation. The first run failed the generation step because a 16-token budget was consumed by reasoning; the budget is now 64 |
 | Other profiles on the new engine | One short turn each, plus an image turn for the vision profile | All answered; thinking separated from content |
-| Qwen4 context ladder (UD-Q4_K_M) | Nine rungs, 262,144 to 753,664, each with a full-window prompt and follow-up turns | All passed; 786,432 fails the display card's reserve. Deployment is fixed at 458,752: 4,140 tok/s prefill, 57.3 tok/s decode on a 455,718-token prompt |
-| Qwen4 tuning A/B at 458,752 | Prefill chunk 8,192/16,384/32,768, expert cache auto vs 8,192, MTP min-p 0.35 vs 0.5, learned expert profile | No change cleared the bar: 16K gave +4.3% prefill and -9% decode, 32K cost 22% decode, the explicit cache did not fit, the learned profile did not reproduce |
-| Engine comparison | Same 2,565-token prompt on both engines | Strata 1,329 tok/s prefill and 83.6 tok/s decode; llama.cpp 2,553 tok/s prefill and 54.9 tok/s decode, both far below their maximum contexts |
-| Qwen4 vision | CPU encoder | Correct description of a real screenshot, 0 VRAM |
+| Qwen4 Q6_K at 128K | One fresh 126,350-token prompt, 256 output tokens, K=22 split | 4,095 tok/s prefill, 59.6 tok/s decode, 32.1 s wall; 1,149 MiB free on the 4080 and 1,174 MiB on the 5060 Ti; 0.0 MiB engine writes |
+| Qwen4 split comparison | Automatic K=31 versus manual K=22 at 128K | Auto: 3,347 tok/s prefill, 49.5 tok/s decode, 1,055 / 4,724 MiB free. K=22: 4,095 / 59.6, 1,149 / 1,174 MiB free |
+| Qwen4 quality suite | Eight tasks, three repeats, DSH headless | 24/24 valid runs on both Q6 and the retired Q4 control; saturated. External QUASAR protocol: 96.36% top-1 for Q6 against 93.20% for Q4 |
+| Qwen4 vision | CPU encoder | Test image described correctly; 0 VRAM for the encoder |
 | Upstream links | One request per model repository | All resolve at the recorded revisions |
 
 Not run: a clean-machine execution of the recipe, the Podman install path,
-starting ComfyUI, and any answer-quality benchmark. Multi-hour sessions were not
-exercised.
+starting ComfyUI, and multi-hour sessions. The quality suite was run; see
+`verification/qwen4-q6k-128k.md`.
 
 Evidence for the catalogue, weight-integrity and preset rows is in
 [`verification/catalogue-and-hashes.md`](verification/catalogue-and-hashes.md).
 
 ## Acknowledgements
 
-- The llama.cpp [1] authors for the engine, and the model publishers [2][8][9]
-  for weights.
-- Qwen published Qwen4-35B-A3B; Unsloth published the GGUF conversion this recipe
-  fetches [8][9]; Strata and its fork provide the second engine [10].
+- The llama.cpp [1] authors for the engine, and the model publishers
+  [2][8][9][11][12] for weights.
+- Qwen published Qwen4-35B-A3B; QUASAR QAT published the Q6_K conversion, the
+  official Strata repository supplies the Q8 engram table, and Unsloth supplies
+  the MTP head and projector [8][9][11][12]; Strata and its fork provide the
+  second engine [10].
 - Sakura Qwen Image 2.1 Turbo [3] builds on Qwen-Image-2.1-Turbo [7]; both are
   used under the Qwen Research Licence.
 - The ComfyUI and ComfyUI-GGUF maintainers [4], SearXNG [5], and Crawl4AI [6]
@@ -207,7 +209,7 @@ Evidence for the catalogue, weight-integrity and preset rows is in
 5. SearXNG. *SearXNG* 2026.9.25, AGPL-3.0; container `ghcr.io/searxng/searxng`. <https://github.com/searxng/searxng/pkgs/container/searxng>
 6. UncleCode. *Crawl4AI* 0.9.4, Apache-2.0; image `docker.io/unclecode/crawl4ai`. <https://hub.docker.com/r/unclecode/crawl4ai/tags?name=0.9.4>
 7. Qwen. *Qwen-Image-2.1-Turbo*, base model for [3]. <https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo>
-8. Unsloth. *Qwen4-35B-A3B-GGUF*, revision `85a51187d937d87d799be9a10fa30732ee31432c`, Apache-2.0. <https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/85a51187d937d87d799be9a10fa30732ee31432c>
+8. Unsloth. *Qwen4-35B-A3B-GGUF*, projector at revision `85a51187d937d87d799be9a10fa30732ee31432c`; the 7 December MTP head on `main`; Apache-2.0. <https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF>
 9. Qwen. *Qwen4-35B-A3B*, Apache-2.0. <https://huggingface.co/Qwen/Qwen4-35B-A3B>
 10. Niko1221. *Strata*, MIT, <https://github.com/Niko1221/Strata>; the `qwen4-opt` fork at <https://github.com/alesha-pro/Strata>, commit `a8f45982ba0c63d767e16536334919e94bac1e0b`.
 
@@ -220,6 +222,6 @@ Evidence for the catalogue, weight-integrity and preset rows is in
 - **Third-party components:** not redistributed here. Each keeps its upstream
   licence: llama.cpp MIT [1], ComfyUI GPL-3.0 [4], ComfyUI-GGUF Apache-2.0 [4],
   SearXNG AGPL-3.0 [5], Crawl4AI Apache-2.0 [6], and the model weights under the
-  terms on their model cards [2][3][8][9].
+  terms on their model cards [2][3][8][9][11][12].
 - **Obtained separately:** weights, container images, and toolchains are
   downloaded during installation and are never bundled with the repository.

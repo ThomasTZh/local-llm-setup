@@ -21,13 +21,14 @@ export AI_HOME="$HOME/local-llm-setup"
 | Driver | A driver new enough for both cards | 620.70.06, open module |
 | CUDA toolkit | 13.x with `nvcc` | 13.2 |
 | Memory | 32 GB | 31 GiB |
-| Disk | 60 GB for text, 100 GB with image generation | |
+| Disk | 110 GB for text, 150 GB with image generation | |
 | Tools | `cmake`, `g++`, `git`, `python3`, `curl`, `hf` CLI | |
 
 The catalogue is sized for 30 GB of VRAM. One 24 GB card would run the 15.2 GiB
-text model at a shorter context; one 16 GB card would not. The Qwen4 profile on
-Strata is the tightest: at 458,752 tokens it holds about 24 GiB, with about
-1.1 GiB free on the display card and 3.5 GiB on the second.
+Swift text model at a shorter context; one 16 GB card would not. The Qwen4 Q6_K
+model is the tightest: its 30.6 GB of weights plus the 21.76 GB Q8 engram table
+leave about 1.15 GiB free on the display card and 1.17 GiB on the second at
+131,072 tokens.
 
 ## Step 0: check the machine
 
@@ -55,10 +56,10 @@ the longest single step; it is CPU-bound and uses all cores. The result is
 bash setup/download-models.sh
 ```
 
-About 52 GB: the Swift 1.5 Qwen3.8-27B Q4_K_S weights, its F16 projector, the
-Qwen4-35B-A3B UD-Q4_K_M shards, its MTP sidecar and F16 projector. Ends by
-verifying all six SHA-256 values, so a truncated or corrupted download fails
-here rather than at load time.
+About 73 GB: the Swift 1.5 Qwen3.8-27B Q4_K_S weights, its F16 projector, the
+QUASAR Q6_K main shard, the official Q8 engram table, the Unsloth MTP head and the
+Qwen4 F16 projector. Ends by verifying all six SHA-256 values, so a truncated or
+corrupted download fails here rather than at load time.
 
 ## Step 3: render the router config and start it
 
@@ -86,7 +87,7 @@ curl -s http://127.0.0.1:8080/v1/models | python3 -m json.tool | grep '"id"'
 Expect four ids and no process holding VRAM. The first request loads a model and
 takes roughly half a minute; switching models unloads the previous one.
 
-These four are the llama.cpp catalogue. Qwen4 is not in it: it runs on Strata at
+These four are the llama.cpp catalogue. Qwen4 Q6_K is not in it: it runs on Strata at
 `127.0.0.1:8090`, built separately and documented in
 [`strata/README.md`](strata/README.md). llama.cpp was measured with the same weights
 and rejected above 262,144 tokens, where the display card runs out of its reserve.

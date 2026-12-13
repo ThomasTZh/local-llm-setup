@@ -3,6 +3,7 @@
 set -uo pipefail
 
 AI_HOME="${AI_HOME:-$HOME/local-llm-setup}"
+# 110 GB covers the Q6 main shard, the Q8 table, the trunk/pack and the build.
 require_disk_gb=110
 fails=0
 warns=0
@@ -19,7 +20,7 @@ if nvidia-smi -L >/dev/null 2>&1; then
   count=$(printf '%s\n' "$gpus" | wc -l)
   total_mib=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | awk '{sum += $1} END {print sum + 0}')
   [ "$count" -ge 2 ] && ok "$count GPUs visible" || warn "only $count GPU: two are assumed by the layer split"
-  [ "$total_mib" -ge 30000 ] && ok "combined VRAM ${total_mib} MiB" || bad "combined VRAM ${total_mib} MiB is below the 30 GB this catalogue needs"
+  [ "$total_mib" -ge 30000 ] && ok "combined VRAM ${total_mib} MiB" || bad "combined VRAM ${total_mib} MiB is below the 30.6 GB the Q6 weights need"
 else
   bad "nvidia-smi cannot talk to the driver"
 fi
@@ -35,7 +36,7 @@ command -v curl >/dev/null && ok "curl present" || bad "curl not found"
 avail_kb=$(df -Pk "$(dirname "$AI_HOME")" 2>/dev/null | awk 'NR==2 {print $4}')
 avail_gb=$(( ${avail_kb:-0} / 1024 / 1024 ))
 [ "$avail_gb" -ge "$require_disk_gb" ] && ok "disk free at $AI_HOME: ${avail_gb} GB" \
-  || bad "disk free at $AI_HOME: ${avail_gb} GB, need about ${require_disk_gb} GB"
+  || bad "disk free at $AI_HOME: ${avail_gb} GB, need about ${require_disk_gb} GB (Q6 main, Q8 table, trunk and pack)"
 
 mem_kb=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
 mem_gb=$(( mem_kb / 1024 / 1024 ))
