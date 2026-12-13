@@ -21,8 +21,8 @@ Strata on `127.0.0.1:8090`.
 
 ## Weight integrity
 
-`setup/download-models.sh` writes `models/SHA256SUMS` with one line per file.
-The six entries were checked against the weights on disk:
+The six entries were listed in `models/SHA256SUMS`, the format
+`setup/download-models.sh` writes, and checked against the weights on disk:
 
 ```console
 $ sha256sum -c SHA256SUMS

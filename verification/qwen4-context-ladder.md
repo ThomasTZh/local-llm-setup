@@ -68,7 +68,7 @@ rather than a trend.
 The same 2,565-token prompt through both engines: Strata prefilled at 1,329 tok/s and
 decoded at 83.6 tok/s; llama.cpp prefilled at 2,553 tok/s and decoded at 54.9 tok/s.
 llama.cpp is faster to fill and not far behind on decode, but it pushes the display
-card under its reserve above 262,144 tokens, so it serves the other three profiles
+card under its reserve above 262,144 tokens, so it serves the other two profiles
 and Qwen4 runs only on Strata.
 
 ## Functional checks
@@ -81,8 +81,8 @@ and Qwen4 runs only on Strata.
 - **MTP**: 24-31 drafts accepted per 35-47 proposed across the ladder.
 - **Reasoning levels**: the chat template accepts `off`, `low`, `high`, `xhigh`;
   the clients expose exactly those.
-- **Launcher**: the desktop entry started the server, reported readiness at
-  524,288 tokens, and stops it on Ctrl+C.
+- **Launcher**: the desktop entry started the server, reported readiness, and
+  stops it on Ctrl+C.
 
 ## Not measured
 

@@ -27,7 +27,7 @@ a written record instead of from a running machine.
   router, and **458,752 tokens** for Qwen4-35B-A3B on a second engine, Strata, with an
   int8 cache. Qwen4 runs there only; llama.cpp was measured as its fallback but runs
   out of display-card reserve above 262,144 tokens.
-- **A second model family, served two ways:** Qwen4-35B-A3B [8][9] runs at
+- **A second model family, on a second engine:** Qwen4-35B-A3B [8][9] runs at
   458,752 tokens on Strata [10] in UD-Q4_K_M. llama.cpp serves the other two
   profiles only.
   Measured limits and the comparison are in

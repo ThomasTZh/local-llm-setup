@@ -1,8 +1,8 @@
 # Serving Qwen4-35B-A3B with Strata
 
 This is the second engine in this repository. The llama.cpp router in
-[`../router/`](../router/) serves the other three profiles; Strata serves Qwen4 at
-524,288 tokens because on this machine llama.cpp runs out of display-card reserve
+[`../router/`](../router/) serves the other two profiles; Strata serves Qwen4 at
+458,752 tokens because on this machine llama.cpp runs out of display-card reserve
 above 262,144. Both engines coexist on different ports and never run at once.
 
 Everything below was run on the recorded machine. Where a documented step did not

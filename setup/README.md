@@ -18,7 +18,7 @@ export AI_HOME="$HOME/local-llm-setup"
 | Item | Minimum | Recorded machine |
 |---|---|---|
 | GPU | Two NVIDIA cards, 30 GB combined, compute 8.9 and 12.0 | RTX 4080 16 GB + RTX 5060 Ti 16 GB |
-| Driver | A driver new enough for both cards | 595.104.02, open module |
+| Driver | A driver new enough for both cards | 620.70.06, open module |
 | CUDA toolkit | 13.x with `nvcc` | 13.2 |
 | Memory | 32 GB | 31 GiB |
 | Disk | 60 GB for text, 100 GB with image generation | |
@@ -26,8 +26,8 @@ export AI_HOME="$HOME/local-llm-setup"
 
 The catalogue is sized for 30 GB of VRAM. One 24 GB card would run the 15.2 GiB
 text model at a shorter context; one 16 GB card would not. The Qwen4 profile on
-Strata is the tightest: at 524,288 tokens it holds about 24 GiB, and the second
-card keeps under 2 GiB free.
+Strata is the tightest: at 458,752 tokens it holds about 24 GiB, with about
+1.1 GiB free on the display card and 3.5 GiB on the second.
 
 ## Step 0: check the machine
 
@@ -178,14 +178,14 @@ not the architecture:
 ## What was tested, and what was not
 
 Executed on the recorded machine: this exact llama.cpp commit and build flags, the
-router started from the published preset, the four models listed (all served end to
+router started from the published preset, both models listed (both served end to
 end), hash verification of every download, the search and crawl services, and
 the readiness gate before both web-stack services including a boot after the change.
-Qwen4 was additionally run on Strata at six context rungs up to 524,288 tokens, with
+Qwen4 was additionally run on Strata at nine context rungs up to 753,664 tokens, with
 an image turn; see [`../verification/qwen4-context-ladder.md`](../verification/qwen4-context-ladder.md).
 
 Executed as part of preparing this recipe: the router preset was started from a
-plain command line with no local tooling, and returned four model ids; every
+plain command line with no local tooling, and returned two model ids; every
 script passes a shell syntax check; the ini rendering was run; the readiness
 helper was exercised on a live network and with a failing probe, and both unit
 files pass `systemd-analyze verify`.
