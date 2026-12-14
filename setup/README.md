@@ -202,8 +202,8 @@ files pass `systemd-analyze verify`.
 Not executed: a full clean-machine run of these scripts, the Podman install path
 (no container runtime in the environment used to write this), and the ComfyUI
 installation. Answer quality at depth was not measured beyond the checks in the
-verification records, so retrieval accuracy at long context is unknown. Steps
-that could not be run here are marked in the verification records at
+verification records, so retrieval accuracy beyond the tested depth is unknown.
+Steps that could not be run here are marked in the verification records at
 [`../verification/catalogue-and-hashes.md`](../verification/catalogue-and-hashes.md)
 and
 [`../verification/web-stack-boot-readiness.md`](../verification/web-stack-boot-readiness.md).

@@ -4,16 +4,45 @@ This repository records how one desktop computer runs text, search, and picture 
 
 ## Setup at a glance
 
-The recorded machine pairs an RTX 4080 with an RTX 5060 Ti, 16 GB each, and 31 GiB of memory. The llama.cpp router serves two Swift profiles on one port, and Strata serves Qwen4 on a second port; only one text model is resident at a time. Search, crawl, and image generation are optional additions with their own lifecycles.
+One desktop, two 16 GB cards, and no cloud service: the llama.cpp router serves two Swift profiles and Strata serves Qwen4. Search, crawl, and image generation are optional additions.
 
-| Part | What is recorded |
+### Hardware
+
+| Component | What is in the machine |
 | --- | --- |
-| Default text | Swift 1.5 Qwen3.8-27B Q4_K_S on the llama.cpp router at `127.0.0.1:8080`; 217,088 tokens of context, q8_0 K / q5_1 V cache, layers split 28:36, three draft tokens, and nothing loaded until a request names it. |
-| Vision | The same Swift weights with the F16 projector at 180,224 tokens of context on the router, with image input. |
-| Long context | Qwen4-35B-A3B QUASAR Q6_K on Strata at `127.0.0.1:8090`; 131,072 tokens, int8 cache, manual K=22 layer split, and the Q8 engram table read from NVMe. |
-| Measured at 128K | One fresh 126,350-token prompt with 256 output tokens: 4,095 tok/s prefill, 59.6 tok/s decode, 32.1 s wall time, 1,149 MiB free on the 4080 and 1,174 MiB free on the 5060 Ti. |
-| Optional stacks | SearXNG on `127.0.0.1:8888` and Crawl4AI on `127.0.0.1:11235` in rootless Podman; ComfyUI on `127.0.0.1:8188` for image generation on the second card. |
-| Clients | Any client that accepts an OpenAI-compatible base URL and model id; the recorded deployment uses DSH and Pi, neither included here. |
+| CPU | Intel Core i5-12600K, 10 cores and 16 threads |
+| Memory | 31 GiB RAM |
+| GPU 0 | NVIDIA GeForce RTX 4080, 16 GB, compute 8.9 (display card) |
+| GPU 1 | NVIDIA GeForce RTX 5060 Ti, 16 GB, compute 12.0 |
+| GPU link | PCIe, no NVLink |
+| Driver and CUDA | NVIDIA 620.70.06 open kernel module; CUDA 13.2 |
+| Operating system | Nobara 44 (Fedora-based KDE), kernel 7.3.4, x86_64 |
+| Storage | 110 GB for the text setup, 150 GB with image generation |
+
+### Models and engines
+
+| Role | Model and quant | Engine | Context | KV cache | Split and extras |
+| --- | --- | --- | --- | --- | --- |
+| Default text | Swift 1.5 Qwen3.8-27B, Q4_K_S (16.4 GB) | llama.cpp `a274a3948`, build 12992 | 217,088 tokens | q8_0 K / q5_1 V | 28:36 layer split, MTP 3 draft tokens, `127.0.0.1:8080`, nothing loaded until a request |
+| Vision | Swift 1.5 Qwen3.8-27B, Q4_K_S weights plus F16 projector (928 MB) | llama.cpp `a274a3948`, build 12992 | 180,224 tokens | q8_0 K / q5_1 V | 28:36 layer split, image input, same router |
+| Qwen4 | Qwen4-35B-A3B, QUASAR Q6_K (30.6 GB) plus official Q8_0 engram table (21.76 GB, read from NVMe) | Strata `qwen4-opt` `a8f45982` | 131,072 tokens | int8 | K=22 layer split, MTP spec 4, `127.0.0.1:8090` |
+
+### Measured results
+
+| Model and conditions | Prefill | Decode | Wall time | Free VRAM after the run |
+| --- | ---: | ---: | ---: | --- |
+| Qwen4-35B-A3B Q6_K, one fresh 126,350-token prompt, 256 output tokens, K=22 split | 4,095 tok/s | 59.6 tok/s | 32.1 s | 1,149 MiB on the 4080, 1,174 MiB on the 5060 Ti |
+| Same Qwen4 Q6_K run with the automatic K=31 split | 3,347 tok/s | 49.5 tok/s | 39.2 s | 1,055 MiB on the 4080, 4,724 MiB on the 5060 Ti |
+
+The manual K=22 split is faster and leaves both cards near 1.1 GiB free. No Swift prefill or decode numbers were recorded in this repository.
+
+### Optional services and clients
+
+| Part | Setup |
+| --- | --- |
+| Search and crawl | SearXNG 2026.9.25-12f8b6515 on `127.0.0.1:8888` and Crawl4AI 0.9.4 on `127.0.0.1:11235`, rootless Podman |
+| Image generation | ComfyUI 0.37.0 on `127.0.0.1:8188`, Sakura Qwen Image 2.1 Turbo Q4_K_M diffusion with BF16 encoder on the RTX 5060 Ti, on demand |
+| Clients | Any OpenAI-compatible client; the recorded deployment uses DSH and Pi, neither included here |
 
 ```mermaid
 flowchart TB
@@ -46,8 +75,7 @@ The repository exists so that a working local-AI deployment can be rebuilt from 
 ## Features
 
 - **Text and vision inference:** `bash setup/router/start-router.sh` starts a llama.cpp router on `127.0.0.1:8080` with two Swift profiles. Nothing is preloaded, and a request loads only the model it names.
-- **Long context on two cards:** 217,088 tokens for text and 180,224 for vision on the router, and 131,072 tokens for Qwen4-35B-A3B QUASAR Q6_K on Strata with an int8 cache. Qwen4 runs on Strata only; llama.cpp was measured with the older Q4 weights and ran out of display-card reserve above 262,144 tokens.
-- **A second model family on a second engine:** Strata `qwen4-opt` [10] serves Qwen4. The official Q8 engram table stays on NVMe, and the build, conversions, and server settings are recorded under [`setup/strata/`](setup/strata/README.md). The limits and measurements are in [`verification/qwen4-q6k-128k.md`](verification/qwen4-q6k-128k.md).
+- **Qwen4 on a second engine:** Strata `qwen4-opt` [10] serves Qwen4-35B-A3B QUASAR Q6_K at 131,072 tokens with an int8 cache. The official Q8 engram table stays on NVMe, and the Qwen4 build, conversions, and server settings are recorded under [`setup/strata/`](setup/strata/README.md). Qwen4 runs on Strata only; llama.cpp was measured with the older Q4 weights and ran out of display-card reserve above 262,144 tokens. The limits and measurements are in [`verification/qwen4-q6k-128k.md`](verification/qwen4-q6k-128k.md).
 - **Private search and crawl:** `bash setup/web-stack/install-web-stack.sh` installs SearXNG [5] on `8888` and Crawl4AI [6] on `11235` in rootless Podman. Both units wait for host network readiness before starting. The recorded client exposes them as `web_search`, `web_fetch`, and `web_crawl` through a gateway that is not included here.
 - **On-demand image generation:** [`setup/image-gen/README.md`](setup/image-gen/README.md) records ComfyUI [4] with Sakura Qwen Image 2.1 Turbo [3] on the second card, started and stopped independently of inference.
 - **Rebuild and check:** `bash setup/preflight.sh`, `setup/build-llama.sh`, `setup/download-models.sh`, `setup/router/install-router.sh`, `setup/router/start-router.sh`, and `setup/verify.sh` cover the llama.cpp core; `verify.sh --load` forces a short generation. The core takes about an hour, mostly build and download.
