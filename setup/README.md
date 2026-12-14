@@ -1,9 +1,11 @@
 # Replicate this setup
 
-A working text and vision inference endpoint on two 16 GB GPUs, plus an optional
-private search stack and an optional image generator. Steps 0 to 4 are the core
-and take about an hour of wall time, most of it build and download. Steps 5 and 6
-are independent additions.
+A working text and vision inference endpoint for the two Swift profiles on two
+16 GB GPUs, a separate Strata recipe for Qwen4, and an optional private search
+stack and image generator. Steps 0 to 4 are the llama.cpp core and take about an
+hour of wall time, most of it build and download. Steps 5 to 7 are independent
+additions; Qwen4 on Strata is built separately as described in
+[`strata/README.md`](strata/README.md).
 
 Every path below assumes the recipe lives in `$AI_HOME`, default
 `~/local-llm-setup`. Set `AI_HOME` to somewhere else and export it; every script
@@ -84,13 +86,14 @@ Nothing is loaded yet. In another terminal:
 curl -s http://127.0.0.1:8080/v1/models | python3 -m json.tool | grep '"id"'
 ```
 
-Expect four ids and no process holding VRAM. The first request loads a model and
+Expect two ids and no process holding VRAM. The first request loads a model and
 takes roughly half a minute; switching models unloads the previous one.
 
-These four are the llama.cpp catalogue. Qwen4 Q6_K is not in it: it runs on Strata at
-`127.0.0.1:8090`, built separately and documented in
-[`strata/README.md`](strata/README.md). llama.cpp was measured with the same weights
-and rejected above 262,144 tokens, where the display card runs out of its reserve.
+These two are the llama.cpp catalogue. Qwen4 Q6_K is not in it: it runs on Strata
+at `127.0.0.1:8090`, built separately and documented in
+[`strata/README.md`](strata/README.md). llama.cpp was measured with the older Q4
+weights and rejected above 262,144 tokens, where the display card runs out of its
+reserve.
 
 To run it as a user service:
 
@@ -117,6 +120,11 @@ bash setup/verify.sh --load   # also generates a short reply
 
 The `--load` run is the one that proves the GPUs actually work: it triggers a
 model load and asks for a few tokens. It uses the Swift text id.
+
+`verify.sh` checks the router, the Strata endpoint, the weight hashes, the search
+stack, and the readiness gate. It reports a failure for each expected service
+that is not running, so start Strata and the optional web stack before expecting
+a full pass.
 
 ## Step 5: private search and crawl (optional)
 
@@ -173,17 +181,17 @@ not the architecture:
   generation threads at or below physical core count.
 - `mmproj-device = CUDA1` keeps the vision projector on the second card, which is
   where it fits alongside its share of the weights.
-- `ubatch-size = 256` for Qwen4 is a memory choice, not a speed choice. Its compute
-  buffers grow with context times micro-batch.
+- `ubatch-size = 256` is a memory choice, not a speed choice: compute buffers
+  grow with context times micro-batch.
 
 ## What was tested, and what was not
 
 Executed on the recorded machine: this exact llama.cpp commit and build flags, the
-router started from the published preset, both models listed (both served end to
-end), hash verification of every download, the search and crawl services, and
-the readiness gate before both web-stack services including a boot after the change.
-Qwen4 was additionally run on Strata at nine context rungs up to 753,664 tokens, with
-an image turn; see [`../verification/qwen4-context-ladder.md`](../verification/qwen4-context-ladder.md).
+router started from the published preset, both Swift models listed and served end
+to end, hash verification of every download, the search and crawl services, and
+the readiness gate before both web-stack services including a boot after the
+change. Qwen4 was run on Strata at 131,072 tokens, with an image turn; see
+[`../verification/qwen4-q6k-128k.md`](../verification/qwen4-q6k-128k.md).
 
 Executed as part of preparing this recipe: the router preset was started from a
 plain command line with no local tooling, and returned two model ids; every
@@ -193,8 +201,9 @@ files pass `systemd-analyze verify`.
 
 Not executed: a full clean-machine run of these scripts, the Podman install path
 (no container runtime in the environment used to write this), and the ComfyUI
-installation. Long-context answer quality was not measured for any profile, only
-memory stability and speed, so retrieval accuracy at depth is unknown. Steps that could not be run here
-are marked in the verification records at
-[`../verification/snapshot-2026-10-27.md`](../verification/snapshot-2026-10-27.md)
-and [`../verification/web-stack-boot-readiness.md`](../verification/web-stack-boot-readiness.md).
+installation. Answer quality at depth was not measured beyond the checks in the
+verification records, so retrieval accuracy at long context is unknown. Steps
+that could not be run here are marked in the verification records at
+[`../verification/catalogue-and-hashes.md`](../verification/catalogue-and-hashes.md)
+and
+[`../verification/web-stack-boot-readiness.md`](../verification/web-stack-boot-readiness.md).

@@ -99,7 +99,9 @@ of the trunk would index `blk.40` tensors the trunk does not have.
 ## Run
 
 The server is Python; it keeps the engine resident and speaks the OpenAI and
-Anthropic APIs. The configuration lives in `qwen4-q6km-128k.json`:
+Anthropic APIs. The configuration used on the recorded machine is shown below;
+save it as `qwen4-q6km-128k.json` and replace `<repo>` with the path to the
+cloned Strata tree:
 
 ```json
 {
