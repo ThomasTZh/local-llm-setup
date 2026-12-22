@@ -42,11 +42,11 @@ The manual K=22 split is faster and leaves both cards near 1.1 GiB free. No Swif
 | --- | --- |
 | Search and crawl | SearXNG 2026.9.25-12f8b6515 on `127.0.0.1:8888` and Crawl4AI 0.9.4 on `127.0.0.1:11235`, rootless Podman |
 | Image generation | ComfyUI 0.37.0 on `127.0.0.1:8188`, Sakura Qwen Image 2.1 Turbo Q4_K_M diffusion with BF16 encoder on the RTX 5060 Ti, on demand |
-| Clients | Any OpenAI-compatible client; the recorded deployment uses DSH and Pi, neither included here |
+| Clients | Any OpenAI-compatible client; the recorded deployment uses DSH and Pi, neither included here. The AgentLAN Android app connects to the DSH and Pi hosts over the LAN; see [ThomasTZh/AgentLAN](https://github.com/ThomasTZh/AgentLAN) |
 
 ```mermaid
 flowchart TB
-    client["Clients: DSH, Pi, scripts"]
+    client["Clients: DSH, Pi, scripts<br/>AgentLAN phone app via DSH/Pi hosts"]
     subgraph host["One desktop: RTX 4080 16 GB + RTX 5060 Ti 16 GB"]
         router["llama.cpp router :8080<br/>Swift text 217,088 tokens<br/>Swift vision 180,224 tokens"]
         strata["Strata :8090<br/>Qwen4 Q6_K 131,072 tokens"]
@@ -63,7 +63,7 @@ flowchart TB
     gw --> crawl
 ```
 
-The router and Strata both use the pair of cards; Strata and image generation do not run while the other holds the second card. All services listen on loopback.
+The router and Strata both use the pair of cards; Strata and image generation do not run while the other holds the second card. All local-model services listen on loopback. DSH and Pi are separate hosts outside this repository; AgentLAN connects to those hosts over the LAN, not directly to the model endpoints.
 
 ## Purpose and gaps
 
@@ -77,6 +77,7 @@ The repository exists so that a working local-AI deployment can be rebuilt from 
 - **Text and vision inference:** `bash setup/router/start-router.sh` starts a llama.cpp router on `127.0.0.1:8080` with two Swift profiles. Nothing is preloaded, and a request loads only the model it names.
 - **Qwen4 on a second engine:** Strata `qwen4-opt` [10] serves Qwen4-35B-A3B QUASAR Q6_K at 131,072 tokens with an int8 cache. The official Q8 engram table stays on NVMe, and the Qwen4 build, conversions, and server settings are recorded under [`setup/strata/`](setup/strata/README.md). Qwen4 runs on Strata only; llama.cpp was measured with the older Q4 weights and ran out of display-card reserve above 262,144 tokens. The limits and measurements are in [`verification/qwen4-q6k-128k.md`](verification/qwen4-q6k-128k.md).
 - **Private search and crawl:** `bash setup/web-stack/install-web-stack.sh` installs SearXNG [5] on `8888` and Crawl4AI [6] on `11235` in rootless Podman. Both units wait for host network readiness before starting. The recorded client exposes them as `web_search`, `web_fetch`, and `web_crawl` through a gateway that is not included here.
+- **Phone client (separate repository):** The AgentLAN Android app connects to DSH and Pi hosts on the LAN and reaches the model endpoints through those hosts. It is not included here; see [ThomasTZh/AgentLAN](https://github.com/ThomasTZh/AgentLAN).
 - **On-demand image generation:** [`setup/image-gen/README.md`](setup/image-gen/README.md) records ComfyUI [4] with Sakura Qwen Image 2.1 Turbo [3] on the second card, started and stopped independently of inference.
 - **Rebuild and check:** `bash setup/preflight.sh`, `setup/build-llama.sh`, `setup/download-models.sh`, `setup/router/install-router.sh`, `setup/router/start-router.sh`, and `setup/verify.sh` cover the llama.cpp core; `verify.sh --load` forces a short generation. The core takes about an hour, mostly build and download.
 - **Menu entry for start and stop:** `bash launchers/install-launcher.sh` adds one application-menu entry that starts the same router and stops it cleanly with Ctrl+C. It opens no browser; `bash launchers/uninstall-launcher.sh` removes the entry and wrapper.
@@ -86,14 +87,14 @@ The repository exists so that a working local-AI deployment can be rebuilt from 
 - **Not for one 16 GB card.** The catalogue assumes roughly 30 GB across two cards; one 16 GB card cannot hold the default profile, and one 24 GB card would need a shorter context. The Q6_K profile on Strata is the tightest and sets that ceiling.
 - **Two engines, one model at a time.** Strata holds about 30.6 GB of model data while it runs, so it and the router cannot both serve models; the same applies to photo editing while Strata is loaded.
 - **One Qwen4 engine, and it is a fork.** Strata is a single maintainer's branch with no releases; if it breaks, Qwen4 is unavailable until it is rebuilt. The engine choice and its measurements are recorded rather than assumed.
-- **Not a multi-user service.** Every service binds to `127.0.0.1` except the second DSH preset on `3081` in the recorded deployment. One model is resident at a time, and a request that switches profiles waits for the load.
-- **Clients and gateway are outside the tree.** The MCP gateway that exposes the search services as `web_search`, `web_fetch`, and `web_crawl`, and the DSH and Pi client configurations, are local work not included here; the recorded search and crawl services are plain HTTP endpoints at `8888` and `11235`.
+- **Not a multi-user service.** Every local-model service binds to `127.0.0.1`. DSH and Pi hosts are outside this repository; AgentLAN exposes those hosts on the LAN. One model is resident at a time, and a request that switches profiles waits for the load.
+- **Clients and gateway are outside the tree.** The MCP gateway that exposes the search services as `web_search`, `web_fetch`, and `web_crawl`, the DSH and Pi client configurations, and the AgentLAN phone app are separate work not included here; the recorded search and crawl services are plain HTTP endpoints at `8888` and `11235`.
 - **Speed numbers cover one model.** Prefill and decode were measured for Qwen4 Q6_K on Strata; the Swift profiles have no measured speeds in this repository. The eight-task quality suite was saturated, so it does not separate Q6 from the retired Q4.
 - **Some checks could not run.** PCIe topology and peer-access tests need NVIDIA device nodes that the recording shell did not have. GPU memory in use was read from `nvidia-smi` for this release.
 - **Not everything was executed.** A clean-machine run of the full sequence, the downloads themselves, the Podman install path, and starting ComfyUI were not run. The scripted recipe and its checks were run from a copy of this tree against the recorded build and weights, not from an empty machine. The launcher was run from a copy of this tree with the recorded build and weights; a clean-machine run and a literal file-manager double click were not repeated. Details are in [`setup/README.md`](setup/README.md) and the verification records.
 - **The image model's recorded revision no longer resolves.** The Sakura repository history moved after download; the repository head has the three assets at the recorded sizes, and the hashes in [`image-gen/manifest.json`](image-gen/manifest.json) remain the integrity check.
 - **Weights and container images are not redistributed.** They are fetched from upstream under their own licences; see [Licenses](#licenses).
-- **No orchestration or remote access.** This is a single-workstation setup, not a cluster or a hosted service.
+- **No orchestration or remote access in this repository.** This is a single-workstation setup, not a cluster or a hosted service. Phone access is provided by the separate AgentLAN app through the DSH/Pi hosts.
 
 ## Reproduction environment
 
